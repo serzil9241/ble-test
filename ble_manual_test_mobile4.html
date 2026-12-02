@@ -475,7 +475,11 @@ function handleDeviceLine(text) {
     lastValue = null;
     if (appState === 'programmed') {
       // The just-programmed device was unclipped — ready for the next one.
+      // Firmware is still polling the address we just assigned (rec_addr),
+      // so it will never notice a newly inserted, unconfigured device on its
+      // own — resend "get device" to restart the probe at address 0.
       targetAddress++;
+      sendText('get device');
     }
     if (appState !== 'writing') {
       appState = 'waiting';
