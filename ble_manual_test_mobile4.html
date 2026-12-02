@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prog7000 Commissioning</title>
+<style>
+  :root {
+    --blue: #2f5fd9;
+    --blue-dark: #1f3f99;
+    --grey-bg: #f3f4f6;
+    --grey-border: #d9dde3;
+    --grey-text: #8a93a3;
+    --green: #1f9254;
+    --red: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--grey-bg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    color: #1a1d24;
+    height: 100%;
+  }
+  #app {
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    min-height: 100vh;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---- Header ---- */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--grey-border);
+  }
+  #backBtn {
+    width: 34px; height: 34px;
+    border: none; background: none;
+    display: flex; align-items: center; justify-content: center;
+    color: #1a1d24;
+    cursor: pointer;
+  }
+  #backBtn svg { width: 20px; height: 20px; }
+  #logoBadge {
+    border: 2px solid #c0392b;
+    border-radius: 4px;
+    padding: 2px 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #c0392b;
+    font-size: 13px;
+  }
+  #headerIcons { display: flex; gap: 8px; }
+  .iconBtn {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    border: 1px solid var(--grey-border);
+    background: #fff;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .iconBtn svg { width: 18px; height: 18px; }
+  #bleIconBtn.connected { color: var(--blue); border-color: var(--blue); }
+  #bleIconBtn.disconnected { color: var(--grey-text); }
+
+  /* ---- "done this session" badge ---- */
+  #doneBadge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 0 2px;
+    font-size: 12px;
+    color: var(--grey-text);
+  }
+  #doneBadgeCount {
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--blue);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  /* ---- Body ---- */
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 18px 0;
+  }
+
+  /* -- connect / scanning screen -- */
+  #connectScreen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  #connectCircle {
+    width: 190px; height: 190px;
+    border-radius: 50%;
+    border: 1px solid var(--grey-border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    background: #fff;
+    position: relative;
+  }
+  #connectCircle svg { width: 30px; height: 30px; color: var(--blue); }
+  #connectCircle .title { font-weight: 600; font-size: 15px; }
+  #connectCircle .sub { font-size: 12px; color: var(--blue); direction: rtl; }
+  #scanRing {
+    position: absolute;
+    top: -1px; left: -1px; right: -1px; bottom: -1px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    border-top-color: var(--blue);
+    display: none;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* -- sequential commissioning screen -- */
+  #seqScreen { display: none; width: 100%; flex: 1; flex-direction: column; align-items: center; }
+  .tilesRow { display: flex; width: 100%; gap: 8px; margin-top: 6px; }
+  .tile {
+    flex: 1;
+    border: 1px solid var(--grey-border);
+    border-radius: 10px;
+    padding: 8px 4px;
+    text-align: center;
+  }
+  .tile .label { font-size: 10px; letter-spacing: 1px; color: var(--grey-text); text-transform: uppercase; }
+  .tile .value { font-size: 18px; font-weight: 700; margin-top: 2px; }
+  #centerTile { display: flex; align-items: center; justify-content: center; }
+  #centerIconWrap {
+    width: 54px; height: 54px;
+    border-radius: 50%;
+    border: 1px solid var(--grey-border);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #centerIconWrap svg { width: 24px; height: 24px; color: var(--grey-text); }
+  #centerIconWrap.success { border-color: var(--green); background: var(--green); }
+  #centerIconWrap.success svg { color: #fff; }
+
+  #statusLine { margin-top: 16px; font-size: 13px; text-align: center; min-height: 18px; }
+  #statusLine.blue { color: var(--blue); font-weight: 600; }
+  #statusLine.plain { color: #4a4f59; }
+  #statusBanner {
+    margin-top: 10px;
+    width: 100%;
+    background: #e8f6ee;
+    color: var(--green);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    text-align: center;
+    display: none;
+  }
+
+  #modeRow {
+    margin-top: 16px;
+    display: flex;
+    width: 100%;
+    border: 1px solid var(--grey-border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  #modeRow button {
+    flex: 1;
+    border: none;
+    background: #fff;
+    padding: 9px 0;
+    font-size: 12px;
+    color: #4a4f59;
+    cursor: pointer;
+  }
+  #modeRow button.active { background: #eef2fb; color: var(--blue); font-weight: 600; }
+
+  #targetBlock {
+    margin-top: auto;
+    width: 100%;
+    text-align: center;
+    padding-top: 24px;
+  }
+  #targetLabel { font-size: 10px; letter-spacing: 1px; color: var(--grey-text); text-transform: uppercase; }
+  #targetValue { font-size: 26px; font-weight: 700; margin-top: 2px; }
+  #targetSub { font-size: 11px; color: var(--grey-text); margin-top: 2px; }
+
+  #programBtn {
+    margin-top: 14px;
+    width: 100%;
+    border: none;
+    border-radius: 10px;
+    padding: 13px 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    background: var(--blue);
+    cursor: pointer;
+  }
+  #programBtn:disabled { background: #c7cdd8; cursor: default; }
+  #programSub { font-size: 11px; color: var(--grey-text); margin-top: 6px; text-align: center; }
+
+  /* -- bottom nav -- */
+  nav {
+    display: flex;
+    border-top: 1px solid var(--grey-border);
+    padding: 8px 0 14px;
+  }
+  nav button {
+    flex: 1;
+    border: none;
+    background: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 11px;
+    color: var(--grey-text);
+    cursor: pointer;
+  }
+  nav button svg { width: 20px; height: 20px; }
+  nav button.active { color: var(--blue); }
+
+  #logBox {
+    width: 100%;
+    max-height: 90px;
+    overflow-y: auto;
+    font-family: monospace;
+    font-size: 10px;
+    color: var(--grey-text);
+    border-top: 1px dashed var(--grey-border);
+    margin-top: 10px;
+    padding-top: 4px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="backBtn" title="Disconnect / reset">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div id="logoBadge">TELEFIRE</div>
+    <div id="headerIcons">
+      <div class="iconBtn disconnected" id="bleIconBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg>
+      </div>
+      <div class="iconBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+      </div>
+    </div>
+  </header>
+
+  <div id="doneBadge">
+    <span id="doneBadgeCount">0</span>
+    <span>done this session</span>
+  </div>
+
+  <main>
+    <!-- Connect / Scanning -->
+    <div id="connectScreen">
+      <div id="connectCircle">
+        <div id="scanRing"></div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10v4M8 6v12M12 3v18M16 6v12M20 10v4"/></svg>
+        <div class="title" id="connectTitle">Connect to device</div>
+        <div class="sub" id="connectSub">לחץ לחיבור</div>
+      </div>
+    </div>
+
+    <!-- Sequential commissioning -->
+    <div id="seqScreen">
+      <div class="tilesRow">
+        <div class="tile">
+          <div class="label">Value</div>
+          <div class="value" id="valueTile">--</div>
+        </div>
+        <div class="tile" id="centerTile">
+          <div id="centerIconWrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h4l2 7 4-14 2 7h8"/></svg>
+          </div>
+        </div>
+        <div class="tile">
+          <div class="label">Current Addr</div>
+          <div class="value" id="addrTile">---</div>
+        </div>
+      </div>
+
+      <div id="statusLine" class="plain">Waiting for device...</div>
+      <div id="statusBanner"></div>
+
+      <div id="modeRow">
+        <button id="modeCustomBtn">Custom selection</button>
+        <button id="modeSeqBtn" class="active">Sequential mode</button>
+      </div>
+
+      <div id="targetBlock">
+        <div id="targetLabel">Target Address</div>
+        <div id="targetValue">001</div>
+        <div id="targetSub">read-only in Sequential</div>
+      </div>
+
+      <button id="programBtn" disabled>Program address</button>
+      <div id="programSub"></div>
+
+      <div id="logBox"></div>
+    </div>
+  </main>
+
+  <nav>
+    <button class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</button>
+    <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h5l2 2h11v10H3z"/></svg>Projects</button>
+  </nav>
+</div>
+
+<script>
+// ---- BLE constants (same GATT layout as ble_manual_test_mobile3.html) ----
+const DEVICE_NAME_PREFIX = "PROG7000";
+const SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb";
+const CHAR_UUID    = "0000fff1-0000-1000-8000-00805f9b34fb";
+const KEEPALIVE_TEXT = "Hello prog7000";
+const KEEPALIVE_INTERVAL_MS = 3000;
+
+let device = null, server = null, characteristic = null;
+let writeChain = Promise.resolve();
+let keepaliveTimer = null;
+let wakeLock = null;
+
+// ---- App state ----
+// 'connect' -> 'scanning' -> 'waiting' -> 'detected' -> 'writing' -> 'programmed' -> back to 'waiting'/'detected'
+let appState = 'connect';
+let targetAddress = 1;
+let doneCount = 0;
+let writingTarget = null;   // address we last sent "ch addr" for, while appState === 'writing'
+let lastProgrammed = null;  // address just confirmed written, shown while appState === 'programmed'
+
+const connectScreen = document.getElementById('connectScreen');
+const seqScreen = document.getElementById('seqScreen');
+const connectCircle = document.getElementById('connectCircle');
+const scanRing = document.getElementById('scanRing');
+const connectTitle = document.getElementById('connectTitle');
+const connectSub = document.getElementById('connectSub');
+const bleIconBtn = document.getElementById('bleIconBtn');
+const valueTile = document.getElementById('valueTile');
+const addrTile = document.getElementById('addrTile');
+const centerIconWrap = document.getElementById('centerIconWrap');
+const statusLine = document.getElementById('statusLine');
+const statusBanner = document.getElementById('statusBanner');
+const targetValue = document.getElementById('targetValue');
+const targetSub = document.getElementById('targetSub');
+const programBtn = document.getElementById('programBtn');
+const programSub = document.getElementById('programSub');
+const doneBadgeCount = document.getElementById('doneBadgeCount');
+const logBox = document.getElementById('logBox');
+const backBtn = document.getElementById('backBtn');
+
+function pad3(n) {
+  return String(n).padStart(3, '0');
+}
+
+function log(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  logBox.appendChild(div);
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+function render() {
+  const connected = !!characteristic;
+  bleIconBtn.className = 'iconBtn ' + (connected ? 'connected' : 'disconnected');
+  doneBadgeCount.textContent = doneCount;
+
+  if (appState === 'connect' || appState === 'scanning') {
+    connectScreen.style.display = 'flex';
+    seqScreen.style.display = 'none';
+    scanRing.style.display = (appState === 'scanning') ? 'block' : 'none';
+    connectTitle.textContent = (appState === 'scanning') ? 'Scanning...' : 'Connect to device';
+    connectSub.textContent = (appState === 'scanning') ? 'מחפש מכשיר' : 'לחץ לחיבור';
+    return;
+  }
+
+  connectScreen.style.display = 'none';
+  seqScreen.style.display = 'flex';
+
+  valueTile.textContent = (appState === 'waiting') ? '--' : (lastValue === null ? '--' : lastValue);
+  addrTile.textContent = (appState === 'waiting') ? '---' : pad3(lastAddr === null ? 0 : lastAddr);
+
+  centerIconWrap.className = (appState === 'programmed') ? 'success' : '';
+  centerIconWrap.innerHTML = (appState === 'programmed')
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5 11-11"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h4l2 7 4-14 2 7h8"/></svg>';
+
+  statusBanner.style.display = 'none';
+  statusLine.style.display = '';
+
+  if (appState === 'waiting') {
+    statusLine.className = 'plain';
+    statusLine.textContent = 'Waiting for device...';
+  } else if (appState === 'detected') {
+    statusLine.className = 'blue';
+    statusLine.textContent = (doneCount === 0)
+      ? `New device detected (address ${lastAddr})`
+      : `New device detected · ready for address ${pad3(targetAddress)}`;
+  } else if (appState === 'writing') {
+    statusLine.className = 'plain';
+    statusLine.textContent = 'Writing address to device...';
+  } else if (appState === 'programmed') {
+    statusLine.style.display = 'none';
+    statusBanner.style.display = 'block';
+    statusBanner.textContent = `Address ${pad3(lastProgrammed)} programmed · LED blinked once`;
+  }
+
+  targetValue.textContent = pad3(targetAddress);
+  targetSub.textContent = (appState === 'writing') ? 'locked while writing'
+    : (appState === 'programmed') ? 'auto-advanced · button locked'
+    : 'read-only in Sequential';
+
+  programBtn.disabled = (appState !== 'detected');
+  programBtn.textContent = (appState === 'writing') ? 'Writing...' : 'Program address';
+  programSub.textContent = (appState === 'programmed') ? 'Remove programmed device · insert next' : '';
+}
+
+let lastValue = null;
+let lastAddr = null;
+
+// ---- Protocol parsing (same wire shapes as ble_manual_test_mobile3.html's
+// "One Device" screen — firmware keeps re-sending this line on its own every
+// ~500ms once "get device" has been sent once, see Prog7000_App.c
+// WORK_STATE_GET_DEVICE_DATA; no firmware change needed for this screen). ----
+const ONE_DEVICE_RE = /One Device Addr=(\d+)\s+Value=(\d+)\s+Version=(\d+)\s+Temp=(\d+)\s+Type=(\d+)/;
+const TR_COM_RE = /tr_com\s*=\s*(\d+)/;
+
+function handleDeviceLine(text) {
+  const dm = ONE_DEVICE_RE.exec(text);
+  if (dm) {
+    const addr = parseInt(dm[1], 10);
+    const value = parseInt(dm[2], 10);
+    lastAddr = addr;
+    lastValue = value;
+
+    if (appState === 'writing') {
+      if (addr === writingTarget) {
+        lastProgrammed = addr;
+        doneCount++;
+        appState = 'programmed';
+      }
+      // else: device hasn't answered at the new address yet — keep waiting.
+    } else if (appState !== 'programmed') {
+      appState = 'detected';
+    }
+    render();
+    return;
+  }
+
+  if (TR_COM_RE.test(text)) {
+    lastAddr = null;
+    lastValue = null;
+    if (appState === 'programmed') {
+      // The just-programmed device was unclipped — ready for the next one.
+      targetAddress++;
+    }
+    if (appState !== 'writing') {
+      appState = 'waiting';
+    }
+    render();
+  }
+}
+
+// ---- BLE plumbing (same approach as ble_manual_test_mobile3.html) ----
+
+function textToHexAsciiPayload(text) {
+  const asciiOnly = Array.from(text).filter(ch => ch.charCodeAt(0) < 128).join('');
+  const bytes = new TextEncoder().encode(asciiOnly);
+  let hex = '';
+  for (const b of bytes) hex += b.toString(16).padStart(2, '0');
+  return new TextEncoder().encode(hex.toUpperCase());
+}
+
+function isHexString(s) {
+  return s.length > 0 && s.length % 2 === 0 && /^[0-9A-Fa-f]+$/.test(s);
+}
+
+function hexToBytes(hex) {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < hex.length; i += 2) out[i / 2] = parseInt(hex.substr(i, 2), 16);
+  return out;
+}
+
+function handleNotification(bytes) {
+  let asciiStr = '';
+  try {
+    asciiStr = Array.from(bytes).map(b => String.fromCharCode(b)).join('').trim();
+  } catch (e) { /* fall through */ }
+
+  const decoded = isHexString(asciiStr) ? hexToBytes(asciiStr) : bytes;
+  let text;
+  try {
+    text = new TextDecoder('utf-8', { fatal: false }).decode(decoded);
+  } catch (e) {
+    return;
+  }
+  log(text.trim());
+  handleDeviceLine(text);
+}
+
+function queueGattWrite(payload) {
+  const result = writeChain.then(() => {
+    if (characteristic.writeValueWithoutResponse) {
+      return characteristic.writeValueWithoutResponse(payload);
+    }
+    return characteristic.writeValue(payload);
+  });
+  writeChain = result.catch(() => {});
+  return result;
+}
+
+async function sendText(text) {
+  if (!characteristic) return;
+  try {
+    await queueGattWrite(textToHexAsciiPayload(text));
+  } catch (err) {
+    log(`Write failed: ${err}`);
+    onDisconnected();
+  }
+}
+
+async function acquireWakeLock() {
+  if (!('wakeLock' in navigator)) return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch (e) { /* ignore — not fatal */ }
+}
+function releaseWakeLock() {
+  if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+}
+
+function startKeepalive() {
+  stopKeepalive();
+  keepaliveTimer = setInterval(() => sendText(KEEPALIVE_TEXT), KEEPALIVE_INTERVAL_MS);
+}
+function stopKeepalive() {
+  if (keepaliveTimer) { clearInterval(keepaliveTimer); keepaliveTimer = null; }
+}
+
+async function connect() {
+  if (!navigator.bluetooth) {
+    log('Web Bluetooth is not available in this browser (need Chrome on Android).');
+    return;
+  }
+  appState = 'scanning';
+  render();
+  writeChain = Promise.resolve();
+  try {
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: DEVICE_NAME_PREFIX }],
+      optionalServices: [SERVICE_UUID]
+    });
+    device.addEventListener('gattserverdisconnected', onDisconnected);
+
+    server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    characteristic = await service.getCharacteristic(CHAR_UUID);
+    await characteristic.startNotifications();
+    characteristic.addEventListener('characteristicvaluechanged', (event) => {
+      handleNotification(new Uint8Array(event.target.value.buffer));
+    });
+
+    startKeepalive();
+    acquireWakeLock();
+
+    appState = 'waiting';
+    targetAddress = 1;
+    doneCount = 0;
+    lastAddr = null;
+    lastValue = null;
+    render();
+    sendText('get device');
+  } catch (err) {
+    log(`Connect failed: ${err}`);
+    appState = 'connect';
+    characteristic = null;
+    render();
+  }
+}
+
+function onDisconnected() {
+  stopKeepalive();
+  releaseWakeLock();
+  characteristic = null;
+  server = null;
+  appState = 'connect';
+  render();
+}
+
+function disconnect() {
+  if (device && device.gatt.connected) {
+    device.gatt.disconnect(); // fires onDisconnected via the listener above
+  } else {
+    onDisconnected();
+  }
+}
+
+// ---- UI wiring ----
+connectCircle.addEventListener('click', () => {
+  if (appState === 'connect') connect();
+});
+backBtn.addEventListener('click', disconnect);
+programBtn.addEventListener('click', () => {
+  if (appState !== 'detected') return;
+  writingTarget = targetAddress;
+  appState = 'writing';
+  render();
+  sendText('ch addr' + targetAddress);
+});
+// Script B (Custom selection) is a separate, not-yet-built flow — the tab is
+// shown for layout parity with the design but does nothing yet.
+document.getElementById('modeCustomBtn').addEventListener('click', () => {
+  log('Custom selection mode is not built yet — staying in Sequential mode.');
+});
+
+render();
+</script>
+</body>
+</html>
