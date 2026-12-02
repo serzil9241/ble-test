@@ -202,6 +202,14 @@
   }
   #targetLabel { font-size: 10px; letter-spacing: 1px; color: var(--grey-text); text-transform: uppercase; }
   #targetValue { font-size: 26px; font-weight: 700; margin-top: 2px; }
+  #targetInput {
+    display: none;
+    font-size: 26px; font-weight: 700; margin-top: 2px;
+    width: 110px; text-align: center;
+    border: 1px solid var(--grey-border); border-radius: 8px;
+    padding: 4px 0;
+    font-family: inherit;
+  }
   #targetSub { font-size: 11px; color: var(--grey-text); margin-top: 2px; }
 
   #programBtn {
@@ -315,6 +323,7 @@
       <div id="targetBlock">
         <div id="targetLabel">Target Address</div>
         <div id="targetValue">001</div>
+        <input id="targetInput" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="3">
         <div id="targetSub">read-only in Sequential</div>
       </div>
 
@@ -351,6 +360,7 @@ let targetAddress = 1;
 let doneCount = 0;
 let writingTarget = null;   // address we last sent "ch addr" for, while appState === 'writing'
 let lastProgrammed = null;  // address just confirmed written, shown while appState === 'programmed'
+let mode = 'sequential';    // 'sequential' | 'custom' — custom lets the technician type the target address
 
 const connectScreen = document.getElementById('connectScreen');
 const seqScreen = document.getElementById('seqScreen');
@@ -365,7 +375,10 @@ const centerIconWrap = document.getElementById('centerIconWrap');
 const statusLine = document.getElementById('statusLine');
 const statusBanner = document.getElementById('statusBanner');
 const targetValue = document.getElementById('targetValue');
+const targetInput = document.getElementById('targetInput');
 const targetSub = document.getElementById('targetSub');
+const modeCustomBtn = document.getElementById('modeCustomBtn');
+const modeSeqBtn = document.getElementById('modeSeqBtn');
 const programBtn = document.getElementById('programBtn');
 const programSub = document.getElementById('programSub');
 const doneBadgeCount = document.getElementById('doneBadgeCount');
@@ -428,12 +441,22 @@ function render() {
     statusBanner.textContent = `Address ${pad3(lastProgrammed)} programmed · LED blinked once`;
   }
 
+  modeCustomBtn.classList.toggle('active', mode === 'custom');
+  modeSeqBtn.classList.toggle('active', mode === 'sequential');
+
+  const editableNow = (mode === 'custom') && (appState === 'detected' || appState === 'waiting');
+  targetValue.style.display = editableNow ? 'none' : '';
+  targetInput.style.display = editableNow ? 'inline-block' : 'none';
+  if (editableNow && document.activeElement !== targetInput) {
+    targetInput.value = String(targetAddress);
+  }
   targetValue.textContent = pad3(targetAddress);
   targetSub.textContent = (appState === 'writing') ? 'locked while writing'
-    : (appState === 'programmed') ? 'auto-advanced · button locked'
+    : (appState === 'programmed') ? (mode === 'custom' ? 'remove device · type next address' : 'auto-advanced · button locked')
+    : (mode === 'custom') ? 'type the address to assign'
     : 'read-only in Sequential';
 
-  programBtn.disabled = (appState !== 'detected');
+  programBtn.disabled = (appState !== 'detected') || (mode === 'custom' && !(targetAddress > 0));
   programBtn.textContent = (appState === 'writing') ? 'Writing...' : 'Program address';
   programSub.textContent = (appState === 'programmed') ? 'Remove programmed device · insert next' : '';
 }
@@ -478,7 +501,9 @@ function handleDeviceLine(text) {
       // Firmware is still polling the address we just assigned (rec_addr),
       // so it will never notice a newly inserted, unconfigured device on its
       // own — resend "get device" to restart the probe at address 0.
-      targetAddress++;
+      if (mode === 'sequential') {
+        targetAddress++;
+      }
       sendText('get device');
     }
     if (appState !== 'writing') {
@@ -592,6 +617,7 @@ async function connect() {
     acquireWakeLock();
 
     appState = 'waiting';
+    mode = 'sequential';
     targetAddress = 1;
     doneCount = 0;
     lastAddr = null;
@@ -635,10 +661,23 @@ programBtn.addEventListener('click', () => {
   render();
   sendText('ch addr' + targetAddress);
 });
-// Script B (Custom selection) is a separate, not-yet-built flow — the tab is
-// shown for layout parity with the design but does nothing yet.
-document.getElementById('modeCustomBtn').addEventListener('click', () => {
-  log('Custom selection mode is not built yet — staying in Sequential mode.');
+// Custom selection: technician types the target address instead of it
+// auto-advancing. The rest of Script B (duplicate-address list, etc.) is not
+// built yet — this is just manual address entry.
+modeCustomBtn.addEventListener('click', () => {
+  if (appState === 'writing') return;
+  mode = 'custom';
+  render();
+});
+modeSeqBtn.addEventListener('click', () => {
+  if (appState === 'writing') return;
+  mode = 'sequential';
+  render();
+});
+targetInput.addEventListener('input', () => {
+  const n = parseInt(targetInput.value, 10);
+  targetAddress = (Number.isFinite(n) && n > 0) ? n : 0;
+  programBtn.disabled = (appState !== 'detected') || (mode === 'custom' && !(targetAddress > 0));
 });
 
 render();
