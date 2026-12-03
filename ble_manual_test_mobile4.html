@@ -401,6 +401,7 @@
     flex-direction: column; overflow-y: auto; padding: 10px 14px 14px 0;
   }
   #deviceListTitle { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  #deviceListSubtitle { font-size: 13px; color: var(--grey-text); margin-bottom: 8px; }
   #deviceListSummary { font-size: 14px; color: var(--grey-text); margin-bottom: 8px; }
   .deviceListLine {
     padding: 10px 0; border-bottom: 1px solid var(--grey-border);
@@ -408,7 +409,7 @@
   }
   .deviceListLine .devAddr { font-weight: 600; flex: 0 0 auto; }
   .deviceListLine .devType { color: var(--grey-text); flex: 1 1 auto; text-align: left; }
-  .deviceListLine .devIcon { flex: 0 0 auto; border-radius: 4px; }
+  .deviceListLine .devIcon { flex: 0 0 auto; border-radius: 4px; cursor: pointer; }
   #deviceListBackBtn {
     width: 100%; margin-top: 10px; margin-bottom: 10px; border-radius: 10px;
     padding: 12px 0; font-size: 17px; font-weight: 600; cursor: pointer;
@@ -587,6 +588,7 @@
          artwork/labels as ble_manual_test_mobile3.html's device list. -->
     <div id="deviceListScreen">
       <div id="deviceListTitle">All Devices</div>
+      <div id="deviceListSubtitle">Tap a device's icon to turn its LED on/off</div>
       <div id="deviceListSummary">Requesting…</div>
       <div id="deviceListRowsEl"></div>
       <button type="button" id="deviceListBackBtn">Back to summary</button>
@@ -778,8 +780,12 @@ function render() {
       deviceListRows.forEach(row => {
         const div = document.createElement('div');
         div.className = 'deviceListLine';
+        div.dataset.addr = row.addr;
         const label = DEVICE_TYPE_FULL_LABELS[row.type] || `Type ${row.type}`;
-        const iconMarkup = buildDeviceIconMarkup(row.type, 65, 34);
+        // Shares loopLedState with the duplicate-address cards, so an
+        // address's LED state stays consistent across both screens.
+        const ledOn = loopLedState.get(row.addr) === true;
+        const iconMarkup = buildDeviceIconMarkup(row.type, 65, 34, ledOn);
         div.innerHTML = `<span class="devAddr">Addr ${row.addr}</span><span class="devType">${label}</span>${iconMarkup}`;
         deviceListRowsEl.appendChild(div);
       });
@@ -1039,84 +1045,100 @@ const LOOP_DEVICE_LIST_END_RE = /^Device List End\s+(\d+)/;
 // ---- Device-type icons and labels — ported as-is from
 // ble_manual_test_mobile3.html's own device list / One Device screen (same
 // artwork, same raw-type-code lookup keys). ----
-const ICON_CREAM = '#fdf6e3';
+// Drawn blue on a transparent background normally; when the device's LED is
+// on, inverted to a solid blue badge with white linework — same on/off
+// contrast idea as the duplicate-address cards' red fill.
+const ICON_BLUE = 'var(--blue)';
+function iconPalette(ledOn) {
+  return {
+    bg: ledOn ? `<rect x="0" y="0" width="93" height="48" rx="4" fill="${ICON_BLUE}"/>` : '',
+    stroke: ledOn ? '#ffffff' : ICON_BLUE,
+  };
+}
 
-function detectorIconMarkup(text, letterSpacing) {
-  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>
-    <path d="M3,3 L90,3 L90,13.5 L83.2,24 L9.8,24 L3,13.5 Z" fill="none" stroke="${ICON_CREAM}" stroke-width="2.2"/>
-    <text x="46.5" y="18.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" letter-spacing="${letterSpacing}" fill="${ICON_CREAM}">${text}</text>
-    <path d="M18,24 L75,24 L75,35 L73,38 L20,38 L18,35 Z" fill="none" stroke="${ICON_CREAM}" stroke-width="1.8"/>
-    <g fill="${ICON_CREAM}">
+function detectorIconMarkup(text, letterSpacing, ledOn) {
+  const p = iconPalette(ledOn);
+  return `${p.bg}
+    <path d="M3,3 L90,3 L90,13.5 L83.2,24 L9.8,24 L3,13.5 Z" fill="none" stroke="${p.stroke}" stroke-width="2.2"/>
+    <text x="46.5" y="18.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" letter-spacing="${letterSpacing}" fill="${p.stroke}">${text}</text>
+    <path d="M18,24 L75,24 L75,35 L73,38 L20,38 L18,35 Z" fill="none" stroke="${p.stroke}" stroke-width="1.8"/>
+    <g fill="${p.stroke}">
       <rect x="21" y="28" width="3" height="7"/><rect x="27" y="28" width="3" height="7"/><rect x="33" y="28" width="3" height="7"/>
       <rect x="39" y="28" width="3" height="7"/><rect x="45" y="28" width="3" height="7"/><rect x="51" y="28" width="3" height="7"/>
       <rect x="57" y="28" width="3" height="7"/><rect x="63" y="28" width="3" height="7"/><rect x="69" y="28" width="3" height="7"/>
     </g>
-    <path d="M58,38 L67,38 L62.5,44 Z" fill="${ICON_CREAM}"/>`;
+    <path d="M58,38 L67,38 L62.5,44 Z" fill="${p.stroke}"/>`;
 }
 
-function isolatorIconMarkup() {
-  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>
-    <rect x="1.5" y="1.5" width="81" height="45" rx="2" fill="none" stroke="${ICON_CREAM}" stroke-width="2.2"/>
-    <text x="42" y="19" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" letter-spacing="1" fill="${ICON_CREAM}">ISOL</text>
-    <line x1="12" y1="38" x2="27" y2="38" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="54" y1="38" x2="69" y2="38" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linecap="round"/>
-    <path d="M27,38 Q42,25 54,38" fill="none" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linecap="round"/>`;
+function isolatorIconMarkup(ledOn) {
+  const p = iconPalette(ledOn);
+  return `${p.bg}
+    <rect x="1.5" y="1.5" width="81" height="45" rx="2" fill="none" stroke="${p.stroke}" stroke-width="2.2"/>
+    <text x="42" y="19" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" letter-spacing="1" fill="${p.stroke}">ISOL</text>
+    <line x1="12" y1="38" x2="27" y2="38" stroke="${p.stroke}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="54" y1="38" x2="69" y2="38" stroke="${p.stroke}" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M27,38 Q42,25 54,38" fill="none" stroke="${p.stroke}" stroke-width="2.2" stroke-linecap="round"/>`;
 }
 
-function powerSupplyIconMarkup() {
-  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>
-    <rect x="1.5" y="1.5" width="81" height="45" rx="2" fill="none" stroke="${ICON_CREAM}" stroke-width="2.2"/>
-    <text x="42" y="20" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="15" fill="${ICON_CREAM}">24V</text>
-    <line x1="15" y1="30" x2="69" y2="30" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="15" y1="37" x2="24" y2="37" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="30" y1="37" x2="39" y2="37" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="45" y1="37" x2="54" y2="37" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="60" y1="37" x2="69" y2="37" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linecap="round"/>`;
+function powerSupplyIconMarkup(ledOn) {
+  const p = iconPalette(ledOn);
+  return `${p.bg}
+    <rect x="1.5" y="1.5" width="81" height="45" rx="2" fill="none" stroke="${p.stroke}" stroke-width="2.2"/>
+    <text x="42" y="20" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="15" fill="${p.stroke}">24V</text>
+    <line x1="15" y1="30" x2="69" y2="30" stroke="${p.stroke}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="15" y1="37" x2="24" y2="37" stroke="${p.stroke}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="30" y1="37" x2="39" y2="37" stroke="${p.stroke}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="45" y1="37" x2="54" y2="37" stroke="${p.stroke}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="60" y1="37" x2="69" y2="37" stroke="${p.stroke}" stroke-width="2.2" stroke-linecap="round"/>`;
 }
 
-function scmIconMarkup() {
-  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>
-    <rect x="1.5" y="1.5" width="90" height="45" rx="2" fill="none" stroke="${ICON_CREAM}" stroke-width="2.2"/>
-    <text x="46.5" y="29" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="17" letter-spacing="1" fill="${ICON_CREAM}">SCM</text>`;
+function scmIconMarkup(ledOn) {
+  const p = iconPalette(ledOn);
+  return `${p.bg}
+    <rect x="1.5" y="1.5" width="90" height="45" rx="2" fill="none" stroke="${p.stroke}" stroke-width="2.2"/>
+    <text x="46.5" y="29" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="17" letter-spacing="1" fill="${p.stroke}">SCM</text>`;
 }
 
-function switchIconMarkup() {
-  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>
-    <rect x="1.5" y="1.5" width="81" height="45" rx="2" fill="none" stroke="${ICON_CREAM}" stroke-width="2.2"/>
-    <line x1="12" y1="39" x2="33" y2="39" stroke="${ICON_CREAM}" stroke-width="2.2"/>
-    <line x1="54" y1="39" x2="72" y2="39" stroke="${ICON_CREAM}" stroke-width="2.2"/>
-    <path d="M28.5,37.5 L52.5,25.5" fill="none" stroke="${ICON_CREAM}" stroke-width="2.2"/>`;
+function switchIconMarkup(ledOn) {
+  const p = iconPalette(ledOn);
+  return `${p.bg}
+    <rect x="1.5" y="1.5" width="81" height="45" rx="2" fill="none" stroke="${p.stroke}" stroke-width="2.2"/>
+    <line x1="12" y1="39" x2="33" y2="39" stroke="${p.stroke}" stroke-width="2.2"/>
+    <line x1="54" y1="39" x2="72" y2="39" stroke="${p.stroke}" stroke-width="2.2"/>
+    <path d="M28.5,37.5 L52.5,25.5" fill="none" stroke="${p.stroke}" stroke-width="2.2"/>`;
 }
 
 // Border with a gap on one side (only corner stubs there) instead of a
 // continuous rectangle — matches _ControlOut1_AllModes / _IN_ALL_MODES,
 // where the signal arrow pokes through that gap and beyond the frame edge.
-function bracketFrameMarkup() {
-  return `<path d="M78,3 L3,3 L3,45 L78,45 M78,9 L78,3 M78,45 L78,39" fill="none" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+function bracketFrameMarkup(stroke) {
+  return `<path d="M78,3 L3,3 L3,45 L78,45 M78,9 L78,3 M78,45 L78,39" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
 }
 
-function controlOutIconMarkup() {
-  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>
-    ${bracketFrameMarkup()}
-    <text x="36" y="29" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="15" letter-spacing="1" fill="${ICON_CREAM}">CTRL</text>
-    <path d="M66,24 L88,24 M81,17 L88,24 L81,31" fill="none" stroke="${ICON_CREAM}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+function controlOutIconMarkup(ledOn) {
+  const p = iconPalette(ledOn);
+  return `${p.bg}
+    ${bracketFrameMarkup(p.stroke)}
+    <text x="36" y="29" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="15" letter-spacing="1" fill="${p.stroke}">CTRL</text>
+    <path d="M66,24 L88,24 M81,17 L88,24 L81,31" fill="none" stroke="${p.stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
-function inputModuleIconMarkup() {
-  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>
-    ${bracketFrameMarkup()}
-    <path d="M88,24 L66,24 M73,17 L66,24 L73,31" fill="none" stroke="${ICON_CREAM}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+function inputModuleIconMarkup(ledOn) {
+  const p = iconPalette(ledOn);
+  return `${p.bg}
+    ${bracketFrameMarkup(p.stroke)}
+    <path d="M88,24 L66,24 M73,17 L66,24 L73,31" fill="none" stroke="${p.stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
 // Renders a 31x16 real-panel bitmap (traced straight from s_device.h) as
 // rounded pixel blocks at 3x scale (93x48 canvas) — byte-for-byte faithful
 // rather than a smoothed reinterpretation (see ble_manual_test_mobile3.html).
-function pixelBlockMarkup(bits) {
+function pixelBlockMarkup(bits, stroke) {
   let out = '';
   for (let row = 0; row < 16; row++) {
     for (let col = 0; col < 31; col++) {
       if (bits[row * 31 + col]) {
-        out += `<rect x="${col * 3}" y="${row * 3}" width="3" height="3" rx="0.6" fill="${ICON_CREAM}"/>`;
+        out += `<rect x="${col * 3}" y="${row * 3}" width="3" height="3" rx="0.6" fill="${stroke}"/>`;
       }
     }
   }
@@ -1165,35 +1187,40 @@ const EXTING_CONTROL_BITS = [
   1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 ];
 
-function extinguisherIconMarkup() {
-  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>${pixelBlockMarkup(EXTINGUISHER_BITS)}`;
+function extinguisherIconMarkup(ledOn) {
+  const p = iconPalette(ledOn);
+  return `${p.bg}${pixelBlockMarkup(EXTINGUISHER_BITS, p.stroke)}`;
 }
 
-function extingControlIconMarkup() {
-  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>
-    ${pixelBlockMarkup(EXTING_CONTROL_BITS)}
-    <text x="58" y="19" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" letter-spacing="1" fill="${ICON_CREAM}">CTRL</text>`;
+function extingControlIconMarkup(ledOn) {
+  const p = iconPalette(ledOn);
+  return `${p.bg}
+    ${pixelBlockMarkup(EXTING_CONTROL_BITS, p.stroke)}
+    <text x="58" y="19" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" letter-spacing="1" fill="${p.stroke}">CTRL</text>`;
 }
 
+// Each entry is a function of (ledOn) rather than a precomputed string, so
+// the same type's artwork can be drawn in either its normal blue-on-clear
+// state or its lit solid-blue state per device address.
 const DEVICE_ICON_MARKUP = {
-  2:  detectorIconMarkup('t° FIX', 0),    // CODE_HEAT
-  4:  detectorIconMarkup('PHOTO', 0.3),   // CODE_PHOTOELECTRIC
-  5:  inputModuleIconMarkup(),            // CODE_INPUT_LINE
-  6:  switchIconMarkup(),                 // CODE_PUSH_BUTTON
-  7:  powerSupplyIconMarkup(),            // CODE_POWER_SUPLAY
-  9:  detectorIconMarkup('GAS', 0.3),     // CODE_GAS1
-  10: detectorIconMarkup('GAS', 0.3),     // CODE_GAS2
-  11: detectorIconMarkup('GAS', 0.3),     // CODE_GAS3
-  12: detectorIconMarkup('GAS', 0.3),     // CODE_GAS4
-  15: isolatorIconMarkup(),               // CODE_ISOLATOR
-  16: detectorIconMarkup('CO+t°', 0),     // CODE_CO_HEAT_A
-  19: detectorIconMarkup('P+t°', 0.3),    // CODE_PHOTO_HEAT_A
-  20: detectorIconMarkup('P+t°', 0.3),    // CODE_PHOTO_HEAT_B
-  21: detectorIconMarkup('P+t°', 0.3),    // CODE_PHOTO_HEAT_C
-  31: extingControlIconMarkup(),          // CODE_EXTING_CONTROL
-  32: scmIconMarkup(),                    // CODE_SMOKE_CONTROL_MODULE
-  84: extinguisherIconMarkup(),           // CODE_EXTINGUISHER_SP
-  85: controlOutIconMarkup(),             // CODE_SOUNDER
+  2:  (ledOn) => detectorIconMarkup('t° FIX', 0, ledOn),    // CODE_HEAT
+  4:  (ledOn) => detectorIconMarkup('PHOTO', 0.3, ledOn),   // CODE_PHOTOELECTRIC
+  5:  (ledOn) => inputModuleIconMarkup(ledOn),              // CODE_INPUT_LINE
+  6:  (ledOn) => switchIconMarkup(ledOn),                   // CODE_PUSH_BUTTON
+  7:  (ledOn) => powerSupplyIconMarkup(ledOn),               // CODE_POWER_SUPLAY
+  9:  (ledOn) => detectorIconMarkup('GAS', 0.3, ledOn),     // CODE_GAS1
+  10: (ledOn) => detectorIconMarkup('GAS', 0.3, ledOn),     // CODE_GAS2
+  11: (ledOn) => detectorIconMarkup('GAS', 0.3, ledOn),     // CODE_GAS3
+  12: (ledOn) => detectorIconMarkup('GAS', 0.3, ledOn),     // CODE_GAS4
+  15: (ledOn) => isolatorIconMarkup(ledOn),                 // CODE_ISOLATOR
+  16: (ledOn) => detectorIconMarkup('CO+t°', 0, ledOn),     // CODE_CO_HEAT_A
+  19: (ledOn) => detectorIconMarkup('P+t°', 0.3, ledOn),    // CODE_PHOTO_HEAT_A
+  20: (ledOn) => detectorIconMarkup('P+t°', 0.3, ledOn),    // CODE_PHOTO_HEAT_B
+  21: (ledOn) => detectorIconMarkup('P+t°', 0.3, ledOn),    // CODE_PHOTO_HEAT_C
+  31: (ledOn) => extingControlIconMarkup(ledOn),            // CODE_EXTING_CONTROL
+  32: (ledOn) => scmIconMarkup(ledOn),                      // CODE_SMOKE_CONTROL_MODULE
+  84: (ledOn) => extinguisherIconMarkup(ledOn),             // CODE_EXTINGUISHER_SP
+  85: (ledOn) => controlOutIconMarkup(ledOn),               // CODE_SOUNDER
 };
 
 // Raw device-type byte -> label, mirrors the full classification switch in
@@ -1220,12 +1247,12 @@ const DEVICE_TYPE_FULL_LABELS = {
   85: 'Output Module',
 };
 
-// Wraps whatever DEVICE_ICON_MARKUP[type] returns in a sized <svg> — any
+// Wraps whatever DEVICE_ICON_MARKUP[type] draws in a sized <svg> — any
 // type with no artwork yet gets no icon at all (never a wrong guess).
-function buildDeviceIconMarkup(type, width, height) {
-  const inner = DEVICE_ICON_MARKUP[type];
-  if (!inner) return '';
-  return `<svg class="devIcon" viewBox="0 0 93 48" width="${width}" height="${height}">${inner}</svg>`;
+function buildDeviceIconMarkup(type, width, height, ledOn) {
+  const factory = DEVICE_ICON_MARKUP[type];
+  if (!factory) return '';
+  return `<svg class="devIcon" viewBox="0 0 93 48" width="${width}" height="${height}">${factory(ledOn)}</svg>`;
 }
 
 function startLoopTest() {
@@ -1707,6 +1734,20 @@ loopDupGrid.addEventListener('click', (e) => {
   const card = e.target.closest('.loopDupCard');
   if (!card) return;
   const addr = parseInt(card.dataset.addr, 10);
+  const turningOn = loopLedState.get(addr) !== true;
+  loopLedState.set(addr, turningOn);
+  sendText(`addr${addr}opc${turningOn ? 2 : 3}`);
+  render();
+});
+
+// Same LED on/off toggle, but reached by tapping a device's icon in the
+// "All Devices" list rather than a whole duplicate-address card.
+deviceListRowsEl.addEventListener('click', (e) => {
+  const icon = e.target.closest('.devIcon');
+  if (!icon) return;
+  const row = icon.closest('.deviceListLine');
+  if (!row) return;
+  const addr = parseInt(row.dataset.addr, 10);
   const turningOn = loopLedState.get(addr) !== true;
   loopLedState.set(addr, turningOn);
   sendText(`addr${addr}opc${turningOn ? 2 : 3}`);
