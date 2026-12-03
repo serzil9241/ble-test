@@ -579,6 +579,20 @@ let lastAddr = null;
 const ONE_DEVICE_RE = /One Device Addr=(\d+)\s+Value=(\d+)\s+Version=(\d+)\s+Temp=(\d+)\s+Type=(\d+)/;
 const TR_COM_RE = /tr_com\s*=\s*(\d+)/;
 
+// Sequential mode is fully automatic: whenever a fresh, unconfigured device
+// is already sitting there detected, (re-)send "ch addr<target>" right
+// away — called after a new device is first seen, after switching into
+// Sequential mode with a device already present, and after the technician
+// edits Target Address while a device is already present. No-op otherwise.
+function maybeAutoWriteSequential() {
+  if (mode === 'sequential' && appState === 'detected') {
+    writingTarget = targetAddress;
+    appState = 'writing';
+    render();
+    sendText('ch addr' + targetAddress);
+  }
+}
+
 function handleDeviceLine(text) {
   const dm = ONE_DEVICE_RE.exec(text);
   if (dm) {
@@ -606,12 +620,8 @@ function handleDeviceLine(text) {
         pendingCustomAddr = null;
         customPhase = 'success';
         sendText('get device');
-      } else if (mode === 'sequential' && appState === 'detected') {
-        // Fully automatic — no tap needed: the moment a fresh, unconfigured
-        // device answers, assign it the next address right away.
-        writingTarget = targetAddress;
-        appState = 'writing';
-        sendText('ch addr' + targetAddress);
+      } else {
+        maybeAutoWriteSequential();
       }
     }
     render();
@@ -878,6 +888,7 @@ targetValue.addEventListener('click', async () => {
   if (appState === 'writing') return; // a write may have started while the modal was open
   targetAddress = Math.min(parseInt(trimmed, 10), MAX_DEVICE_ADDR);
   render();
+  maybeAutoWriteSequential(); // Sequential: write the new address immediately if a device is already there
 });
 
 // "Program address":
@@ -929,6 +940,9 @@ modeSeqBtn.addEventListener('click', () => {
   mode = 'sequential';
   customPhase = 'idle';
   render();
+  // Switching mode itself never triggers a write — only a device newly
+  // detected (handleDeviceLine) or an explicit address edit (targetValue
+  // click handler) does.
 });
 
 render();
