@@ -548,12 +548,11 @@ function render() {
   modeCustomBtn.classList.toggle('active', mode === 'custom');
   modeSeqBtn.classList.toggle('active', mode === 'sequential');
 
-  targetValue.classList.toggle('editable', mode === 'custom');
+  targetValue.classList.toggle('editable', appState !== 'writing');
   targetValue.textContent = pad3(targetAddress);
-  targetSub.textContent = (mode === 'custom') ? 'tap to edit · Program sends & advances +1'
-    : (appState === 'writing') ? 'locked while writing'
-    : (appState === 'programmed') ? 'auto-advanced · button locked'
-    : 'read-only in Sequential';
+  targetSub.textContent = (appState === 'writing') ? 'locked while writing'
+    : (mode === 'custom') ? 'tap to edit · Program sends & advances +1'
+    : 'tap to edit · auto-assigns on connect, advances +1 on removal';
 
   const isWriting = (mode === 'custom') ? (customPhase === 'writing') : (appState === 'writing');
   programBtn.innerHTML = isWriting ? '<span class="spinner"></span>Writing...' : 'Program address';
@@ -562,7 +561,10 @@ function render() {
     programBtn.disabled = !connected;
     programSub.textContent = (lastChAddr === null) ? '' : `Last sent: ch addr${lastChAddr}`;
   } else {
-    programBtn.disabled = (appState !== 'detected');
+    // Sequential is fully automatic — a fresh device gets written the
+    // moment it answers (see handleDeviceLine), no tap needed, so this is
+    // just a status indicator now, never actionable.
+    programBtn.disabled = true;
     programSub.textContent = (appState === 'programmed') ? 'Remove programmed device · insert next' : '';
   }
 }
@@ -604,6 +606,12 @@ function handleDeviceLine(text) {
         pendingCustomAddr = null;
         customPhase = 'success';
         sendText('get device');
+      } else if (mode === 'sequential' && appState === 'detected') {
+        // Fully automatic — no tap needed: the moment a fresh, unconfigured
+        // device answers, assign it the next address right away.
+        writingTarget = targetAddress;
+        appState = 'writing';
+        sendText('ch addr' + targetAddress);
       }
     }
     render();
@@ -855,24 +863,27 @@ function promptNumericAddress(defaultVal) {
   });
 }
 
-// Tapping the Target Address number itself (Custom mode only) opens the
-// keypad to correct it — e.g. to re-send the same address again if the
+// Tapping the Target Address number itself (both modes) opens the keypad
+// to correct it — e.g. to jump/restart Sequential numbering at a chosen
+// address, or to re-send the same address again in Custom mode if the
 // previous attempt didn't take. This only edits the value; it does not
-// send anything by itself.
+// send anything by itself. Locked only while an address is actively being
+// written (appState === 'writing'), same as the button.
 targetValue.addEventListener('click', async () => {
-  if (mode !== 'custom') return;
+  if (appState === 'writing') return;
   const input = await promptNumericAddress(String(targetAddress));
   if (input === null) return; // cancelled
   const trimmed = input.trim();
   if (!/^\d{1,3}$/.test(trimmed)) return;
+  if (appState === 'writing') return; // a write may have started while the modal was open
   targetAddress = Math.min(parseInt(trimmed, 10), MAX_DEVICE_ADDR);
   render();
 });
 
 // "Program address":
-// - Sequential mode: unchanged — requires a freshly-detected device, locks
-//   while writing, and only advances once the device is confirmed written
-//   and then unclipped (see handleDeviceLine).
+// - Sequential mode: fully automatic now (see handleDeviceLine) — the
+//   button is always disabled, this branch is unreachable from the UI and
+//   only kept as a safety net.
 // - Custom mode: sends "ch addr<N>" for whatever Target Address currently
 //   shows, right away — no waiting for confirmation, so the same address
 //   can be re-sent immediately if it didn't take. Target Address then
