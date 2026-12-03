@@ -785,7 +785,7 @@ function render() {
         // Shares loopLedState with the duplicate-address cards, so an
         // address's LED state stays consistent across both screens.
         const ledOn = loopLedState.get(row.addr) === true;
-        const iconMarkup = buildDeviceIconMarkup(row.type, 65, 34, ledOn, row.addr);
+        const iconMarkup = buildDeviceIconMarkup(row.type, 65, 34, ledOn);
         div.innerHTML = `<span class="devAddr">Addr ${row.addr}</span><span class="devType">${label}</span>${iconMarkup}`;
         deviceListRowsEl.appendChild(div);
       });
@@ -1045,98 +1045,103 @@ const LOOP_DEVICE_LIST_END_RE = /^Device List End\s+(\d+)/;
 // ---- Device-type icons and labels — ported as-is from
 // ble_manual_test_mobile3.html's own device list / One Device screen (same
 // artwork, same raw-type-code lookup keys). ----
-// Drawn blue on a transparent background, always — the artwork itself
-// (contour, text, pixels) never changes color. The only thing that marks a
-// device as "on" is a dense zigzag texture filled in behind that artwork,
-// per the user's own reference sketch: same line drawing in both states,
-// just with that busy pattern added across the background when lit.
+// Off: white background, blue linework/text — a plain badge. On: a
+// straight color swap, solid blue background with white linework/text, so
+// it's unmistakable at a glance which state a given device is in.
 const ICON_BLUE = 'var(--blue)';
-function zigzagBackgroundMarkup(ledOn, patternId) {
-  if (!ledOn) return '';
-  return `<defs>
-      <pattern id="${patternId}" width="8" height="10" patternUnits="userSpaceOnUse">
-        <path d="M0,10 L4,0 L8,10" fill="none" stroke="${ICON_BLUE}" stroke-width="1"/>
-      </pattern>
-    </defs>
-    <rect x="0" y="0" width="93" height="48" rx="4" fill="url(#${patternId})" opacity="0.55"/>`;
+function iconPalette(ledOn) {
+  return {
+    bg: ledOn ? ICON_BLUE : '#ffffff',
+    fg: ledOn ? '#ffffff' : ICON_BLUE,
+  };
+}
+function iconBackgroundMarkup(bg) {
+  return `<rect x="0" y="0" width="93" height="48" rx="4" fill="${bg}"/>`;
 }
 
-function detectorIconMarkup(text, letterSpacing, ledOn, patternId) {
-  return `${zigzagBackgroundMarkup(ledOn, patternId)}
-    <path d="M3,3 L90,3 L90,13.5 L83.2,24 L9.8,24 L3,13.5 Z" fill="none" stroke="${ICON_BLUE}" stroke-width="2.2"/>
-    <text x="46.5" y="18.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" letter-spacing="${letterSpacing}" fill="${ICON_BLUE}">${text}</text>
-    <path d="M18,24 L75,24 L75,35 L73,38 L20,38 L18,35 Z" fill="none" stroke="${ICON_BLUE}" stroke-width="1.8"/>
-    <g fill="${ICON_BLUE}">
+function detectorIconMarkup(text, letterSpacing, ledOn) {
+  const p = iconPalette(ledOn);
+  return `${iconBackgroundMarkup(p.bg)}
+    <path d="M3,3 L90,3 L90,13.5 L83.2,24 L9.8,24 L3,13.5 Z" fill="none" stroke="${p.fg}" stroke-width="2.2"/>
+    <text x="46.5" y="18.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" letter-spacing="${letterSpacing}" fill="${p.fg}">${text}</text>
+    <path d="M18,24 L75,24 L75,35 L73,38 L20,38 L18,35 Z" fill="none" stroke="${p.fg}" stroke-width="1.8"/>
+    <g fill="${p.fg}">
       <rect x="21" y="28" width="3" height="7"/><rect x="27" y="28" width="3" height="7"/><rect x="33" y="28" width="3" height="7"/>
       <rect x="39" y="28" width="3" height="7"/><rect x="45" y="28" width="3" height="7"/><rect x="51" y="28" width="3" height="7"/>
       <rect x="57" y="28" width="3" height="7"/><rect x="63" y="28" width="3" height="7"/><rect x="69" y="28" width="3" height="7"/>
     </g>
-    <path d="M58,38 L67,38 L62.5,44 Z" fill="${ICON_BLUE}"/>`;
+    <path d="M58,38 L67,38 L62.5,44 Z" fill="${p.fg}"/>`;
 }
 
-function isolatorIconMarkup(ledOn, patternId) {
-  return `${zigzagBackgroundMarkup(ledOn, patternId)}
-    <rect x="1.5" y="1.5" width="81" height="45" rx="2" fill="none" stroke="${ICON_BLUE}" stroke-width="2.2"/>
-    <text x="42" y="19" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" letter-spacing="1" fill="${ICON_BLUE}">ISOL</text>
-    <line x1="12" y1="38" x2="27" y2="38" stroke="${ICON_BLUE}" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="54" y1="38" x2="69" y2="38" stroke="${ICON_BLUE}" stroke-width="2.2" stroke-linecap="round"/>
-    <path d="M27,38 Q42,25 54,38" fill="none" stroke="${ICON_BLUE}" stroke-width="2.2" stroke-linecap="round"/>`;
+function isolatorIconMarkup(ledOn) {
+  const p = iconPalette(ledOn);
+  return `${iconBackgroundMarkup(p.bg)}
+    <rect x="1.5" y="1.5" width="81" height="45" rx="2" fill="none" stroke="${p.fg}" stroke-width="2.2"/>
+    <text x="42" y="19" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" letter-spacing="1" fill="${p.fg}">ISOL</text>
+    <line x1="12" y1="38" x2="27" y2="38" stroke="${p.fg}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="54" y1="38" x2="69" y2="38" stroke="${p.fg}" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M27,38 Q42,25 54,38" fill="none" stroke="${p.fg}" stroke-width="2.2" stroke-linecap="round"/>`;
 }
 
-function powerSupplyIconMarkup(ledOn, patternId) {
-  return `${zigzagBackgroundMarkup(ledOn, patternId)}
-    <rect x="1.5" y="1.5" width="81" height="45" rx="2" fill="none" stroke="${ICON_BLUE}" stroke-width="2.2"/>
-    <text x="42" y="20" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="15" fill="${ICON_BLUE}">24V</text>
-    <line x1="15" y1="30" x2="69" y2="30" stroke="${ICON_BLUE}" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="15" y1="37" x2="24" y2="37" stroke="${ICON_BLUE}" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="30" y1="37" x2="39" y2="37" stroke="${ICON_BLUE}" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="45" y1="37" x2="54" y2="37" stroke="${ICON_BLUE}" stroke-width="2.2" stroke-linecap="round"/>
-    <line x1="60" y1="37" x2="69" y2="37" stroke="${ICON_BLUE}" stroke-width="2.2" stroke-linecap="round"/>`;
+function powerSupplyIconMarkup(ledOn) {
+  const p = iconPalette(ledOn);
+  return `${iconBackgroundMarkup(p.bg)}
+    <rect x="1.5" y="1.5" width="81" height="45" rx="2" fill="none" stroke="${p.fg}" stroke-width="2.2"/>
+    <text x="42" y="20" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="15" fill="${p.fg}">24V</text>
+    <line x1="15" y1="30" x2="69" y2="30" stroke="${p.fg}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="15" y1="37" x2="24" y2="37" stroke="${p.fg}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="30" y1="37" x2="39" y2="37" stroke="${p.fg}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="45" y1="37" x2="54" y2="37" stroke="${p.fg}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="60" y1="37" x2="69" y2="37" stroke="${p.fg}" stroke-width="2.2" stroke-linecap="round"/>`;
 }
 
-function scmIconMarkup(ledOn, patternId) {
-  return `${zigzagBackgroundMarkup(ledOn, patternId)}
-    <rect x="1.5" y="1.5" width="90" height="45" rx="2" fill="none" stroke="${ICON_BLUE}" stroke-width="2.2"/>
-    <text x="46.5" y="29" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="17" letter-spacing="1" fill="${ICON_BLUE}">SCM</text>`;
+function scmIconMarkup(ledOn) {
+  const p = iconPalette(ledOn);
+  return `${iconBackgroundMarkup(p.bg)}
+    <rect x="1.5" y="1.5" width="90" height="45" rx="2" fill="none" stroke="${p.fg}" stroke-width="2.2"/>
+    <text x="46.5" y="29" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="17" letter-spacing="1" fill="${p.fg}">SCM</text>`;
 }
 
-function switchIconMarkup(ledOn, patternId) {
-  return `${zigzagBackgroundMarkup(ledOn, patternId)}
-    <rect x="1.5" y="1.5" width="81" height="45" rx="2" fill="none" stroke="${ICON_BLUE}" stroke-width="2.2"/>
-    <line x1="12" y1="39" x2="33" y2="39" stroke="${ICON_BLUE}" stroke-width="2.2"/>
-    <line x1="54" y1="39" x2="72" y2="39" stroke="${ICON_BLUE}" stroke-width="2.2"/>
-    <path d="M28.5,37.5 L52.5,25.5" fill="none" stroke="${ICON_BLUE}" stroke-width="2.2"/>`;
+function switchIconMarkup(ledOn) {
+  const p = iconPalette(ledOn);
+  return `${iconBackgroundMarkup(p.bg)}
+    <rect x="1.5" y="1.5" width="81" height="45" rx="2" fill="none" stroke="${p.fg}" stroke-width="2.2"/>
+    <line x1="12" y1="39" x2="33" y2="39" stroke="${p.fg}" stroke-width="2.2"/>
+    <line x1="54" y1="39" x2="72" y2="39" stroke="${p.fg}" stroke-width="2.2"/>
+    <path d="M28.5,37.5 L52.5,25.5" fill="none" stroke="${p.fg}" stroke-width="2.2"/>`;
 }
 
 // Border with a gap on one side (only corner stubs there) instead of a
 // continuous rectangle — matches _ControlOut1_AllModes / _IN_ALL_MODES,
 // where the signal arrow pokes through that gap and beyond the frame edge.
-function bracketFrameMarkup() {
-  return `<path d="M78,3 L3,3 L3,45 L78,45 M78,9 L78,3 M78,45 L78,39" fill="none" stroke="${ICON_BLUE}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+function bracketFrameMarkup(stroke) {
+  return `<path d="M78,3 L3,3 L3,45 L78,45 M78,9 L78,3 M78,45 L78,39" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
 }
 
-function controlOutIconMarkup(ledOn, patternId) {
-  return `${zigzagBackgroundMarkup(ledOn, patternId)}
-    ${bracketFrameMarkup()}
-    <text x="36" y="29" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="15" letter-spacing="1" fill="${ICON_BLUE}">CTRL</text>
-    <path d="M66,24 L88,24 M81,17 L88,24 L81,31" fill="none" stroke="${ICON_BLUE}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+function controlOutIconMarkup(ledOn) {
+  const p = iconPalette(ledOn);
+  return `${iconBackgroundMarkup(p.bg)}
+    ${bracketFrameMarkup(p.fg)}
+    <text x="36" y="29" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="15" letter-spacing="1" fill="${p.fg}">CTRL</text>
+    <path d="M66,24 L88,24 M81,17 L88,24 L81,31" fill="none" stroke="${p.fg}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
-function inputModuleIconMarkup(ledOn, patternId) {
-  return `${zigzagBackgroundMarkup(ledOn, patternId)}
-    ${bracketFrameMarkup()}
-    <path d="M88,24 L66,24 M73,17 L66,24 L73,31" fill="none" stroke="${ICON_BLUE}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+function inputModuleIconMarkup(ledOn) {
+  const p = iconPalette(ledOn);
+  return `${iconBackgroundMarkup(p.bg)}
+    ${bracketFrameMarkup(p.fg)}
+    <path d="M88,24 L66,24 M73,17 L66,24 L73,31" fill="none" stroke="${p.fg}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
 // Renders a 31x16 real-panel bitmap (traced straight from s_device.h) as
 // rounded pixel blocks at 3x scale (93x48 canvas) — byte-for-byte faithful
 // rather than a smoothed reinterpretation (see ble_manual_test_mobile3.html).
-function pixelBlockMarkup(bits) {
+function pixelBlockMarkup(bits, fill) {
   let out = '';
   for (let row = 0; row < 16; row++) {
     for (let col = 0; col < 31; col++) {
       if (bits[row * 31 + col]) {
-        out += `<rect x="${col * 3}" y="${row * 3}" width="3" height="3" rx="0.6" fill="${ICON_BLUE}"/>`;
+        out += `<rect x="${col * 3}" y="${row * 3}" width="3" height="3" rx="0.6" fill="${fill}"/>`;
       }
     }
   }
@@ -1185,38 +1190,40 @@ const EXTING_CONTROL_BITS = [
   1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 ];
 
-function extinguisherIconMarkup(ledOn, patternId) {
-  return `${zigzagBackgroundMarkup(ledOn, patternId)}${pixelBlockMarkup(EXTINGUISHER_BITS)}`;
+function extinguisherIconMarkup(ledOn) {
+  const p = iconPalette(ledOn);
+  return `${iconBackgroundMarkup(p.bg)}${pixelBlockMarkup(EXTINGUISHER_BITS, p.fg)}`;
 }
 
-function extingControlIconMarkup(ledOn, patternId) {
-  return `${zigzagBackgroundMarkup(ledOn, patternId)}
-    ${pixelBlockMarkup(EXTING_CONTROL_BITS)}
-    <text x="58" y="19" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" letter-spacing="1" fill="${ICON_BLUE}">CTRL</text>`;
+function extingControlIconMarkup(ledOn) {
+  const p = iconPalette(ledOn);
+  return `${iconBackgroundMarkup(p.bg)}
+    ${pixelBlockMarkup(EXTING_CONTROL_BITS, p.fg)}
+    <text x="58" y="19" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" letter-spacing="1" fill="${p.fg}">CTRL</text>`;
 }
 
-// Each entry is a function of (ledOn, patternId) rather than a precomputed
-// string, so the same type's artwork can be drawn with or without its lit
-// zigzag background, and each device address gets its own pattern id.
+// Each entry is a function of (ledOn) rather than a precomputed string, so
+// the same type's artwork can be drawn in either its white-badge off state
+// or its solid-blue-badge on state.
 const DEVICE_ICON_MARKUP = {
-  2:  (ledOn, patternId) => detectorIconMarkup('t° FIX', 0, ledOn, patternId),    // CODE_HEAT
-  4:  (ledOn, patternId) => detectorIconMarkup('PHOTO', 0.3, ledOn, patternId),   // CODE_PHOTOELECTRIC
-  5:  (ledOn, patternId) => inputModuleIconMarkup(ledOn, patternId),             // CODE_INPUT_LINE
-  6:  (ledOn, patternId) => switchIconMarkup(ledOn, patternId),                  // CODE_PUSH_BUTTON
-  7:  (ledOn, patternId) => powerSupplyIconMarkup(ledOn, patternId),             // CODE_POWER_SUPLAY
-  9:  (ledOn, patternId) => detectorIconMarkup('GAS', 0.3, ledOn, patternId),    // CODE_GAS1
-  10: (ledOn, patternId) => detectorIconMarkup('GAS', 0.3, ledOn, patternId),    // CODE_GAS2
-  11: (ledOn, patternId) => detectorIconMarkup('GAS', 0.3, ledOn, patternId),    // CODE_GAS3
-  12: (ledOn, patternId) => detectorIconMarkup('GAS', 0.3, ledOn, patternId),    // CODE_GAS4
-  15: (ledOn, patternId) => isolatorIconMarkup(ledOn, patternId),                // CODE_ISOLATOR
-  16: (ledOn, patternId) => detectorIconMarkup('CO+t°', 0, ledOn, patternId),    // CODE_CO_HEAT_A
-  19: (ledOn, patternId) => detectorIconMarkup('P+t°', 0.3, ledOn, patternId),   // CODE_PHOTO_HEAT_A
-  20: (ledOn, patternId) => detectorIconMarkup('P+t°', 0.3, ledOn, patternId),   // CODE_PHOTO_HEAT_B
-  21: (ledOn, patternId) => detectorIconMarkup('P+t°', 0.3, ledOn, patternId),   // CODE_PHOTO_HEAT_C
-  31: (ledOn, patternId) => extingControlIconMarkup(ledOn, patternId),           // CODE_EXTING_CONTROL
-  32: (ledOn, patternId) => scmIconMarkup(ledOn, patternId),                     // CODE_SMOKE_CONTROL_MODULE
-  84: (ledOn, patternId) => extinguisherIconMarkup(ledOn, patternId),            // CODE_EXTINGUISHER_SP
-  85: (ledOn, patternId) => controlOutIconMarkup(ledOn, patternId),              // CODE_SOUNDER
+  2:  (ledOn) => detectorIconMarkup('t° FIX', 0, ledOn),    // CODE_HEAT
+  4:  (ledOn) => detectorIconMarkup('PHOTO', 0.3, ledOn),   // CODE_PHOTOELECTRIC
+  5:  (ledOn) => inputModuleIconMarkup(ledOn),              // CODE_INPUT_LINE
+  6:  (ledOn) => switchIconMarkup(ledOn),                   // CODE_PUSH_BUTTON
+  7:  (ledOn) => powerSupplyIconMarkup(ledOn),              // CODE_POWER_SUPLAY
+  9:  (ledOn) => detectorIconMarkup('GAS', 0.3, ledOn),     // CODE_GAS1
+  10: (ledOn) => detectorIconMarkup('GAS', 0.3, ledOn),     // CODE_GAS2
+  11: (ledOn) => detectorIconMarkup('GAS', 0.3, ledOn),     // CODE_GAS3
+  12: (ledOn) => detectorIconMarkup('GAS', 0.3, ledOn),     // CODE_GAS4
+  15: (ledOn) => isolatorIconMarkup(ledOn),                 // CODE_ISOLATOR
+  16: (ledOn) => detectorIconMarkup('CO+t°', 0, ledOn),     // CODE_CO_HEAT_A
+  19: (ledOn) => detectorIconMarkup('P+t°', 0.3, ledOn),    // CODE_PHOTO_HEAT_A
+  20: (ledOn) => detectorIconMarkup('P+t°', 0.3, ledOn),    // CODE_PHOTO_HEAT_B
+  21: (ledOn) => detectorIconMarkup('P+t°', 0.3, ledOn),    // CODE_PHOTO_HEAT_C
+  31: (ledOn) => extingControlIconMarkup(ledOn),            // CODE_EXTING_CONTROL
+  32: (ledOn) => scmIconMarkup(ledOn),                      // CODE_SMOKE_CONTROL_MODULE
+  84: (ledOn) => extinguisherIconMarkup(ledOn),             // CODE_EXTINGUISHER_SP
+  85: (ledOn) => controlOutIconMarkup(ledOn),               // CODE_SOUNDER
 };
 
 // Raw device-type byte -> label, mirrors the full classification switch in
@@ -1245,13 +1252,10 @@ const DEVICE_TYPE_FULL_LABELS = {
 
 // Wraps whatever DEVICE_ICON_MARKUP[type] draws in a sized <svg> — any
 // type with no artwork yet gets no icon at all (never a wrong guess).
-// uniqueId (the device's address) keeps each row's zigzag <pattern> id
-// distinct, since several rows render their own <svg> on the page at once.
-function buildDeviceIconMarkup(type, width, height, ledOn, uniqueId) {
+function buildDeviceIconMarkup(type, width, height, ledOn) {
   const factory = DEVICE_ICON_MARKUP[type];
   if (!factory) return '';
-  const patternId = `iconZigzag${type}_${uniqueId}`;
-  return `<svg class="devIcon" viewBox="0 0 93 48" width="${width}" height="${height}">${factory(ledOn, patternId)}</svg>`;
+  return `<svg class="devIcon" viewBox="0 0 93 48" width="${width}" height="${height}">${factory(ledOn)}</svg>`;
 }
 
 function startLoopTest() {
