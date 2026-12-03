@@ -609,6 +609,13 @@ function handleDeviceLine(text) {
       }
       // else: device hasn't answered at the new address yet — keep waiting.
     } else {
+      // An unconfigured device at address 0 re-sends this same line every
+      // ~500ms on its own — track whether it was ALREADY detected so the
+      // auto-write below only fires once, on the rising edge of detection
+      // (a genuinely fresh device), never again for every repeat line from
+      // the same device that's still just sitting there (e.g. right after
+      // switching into Sequential mode while it was already detected).
+      const wasAlreadyDetected = (appState === 'detected');
       if (appState !== 'programmed') {
         appState = 'detected';
       }
@@ -620,7 +627,7 @@ function handleDeviceLine(text) {
         pendingCustomAddr = null;
         customPhase = 'success';
         sendText('get device');
-      } else {
+      } else if (!wasAlreadyDetected) {
         maybeAutoWriteSequential();
       }
     }
