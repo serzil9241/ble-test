@@ -51,13 +51,13 @@
   }
   #backBtn svg { width: 20px; height: 20px; }
   #logoBadge {
-    border: 2px solid #c0392b;
-    border-radius: 4px;
-    padding: 2px 10px;
+    border: 3px solid #c0392b;
+    border-radius: 6px;
+    padding: 4px 16px;
     font-weight: 800;
-    letter-spacing: 2px;
+    letter-spacing: 3px;
     color: #c0392b;
-    font-size: 13px;
+    font-size: 26px;
   }
   #headerIcons { display: flex; gap: 8px; }
   .iconBtn {
@@ -78,17 +78,17 @@
     justify-content: center;
     gap: 6px;
     padding: 6px 0 2px;
-    font-size: 12px;
+    font-size: 18px;
     color: var(--grey-text);
   }
   #doneBadgeCount {
     display: inline-flex;
     align-items: center; justify-content: center;
-    width: 16px; height: 16px;
+    width: 22px; height: 22px;
     border-radius: 50%;
     background: var(--blue);
     color: #fff;
-    font-size: 10px;
+    font-size: 15px;
     font-weight: 700;
   }
 
@@ -124,8 +124,8 @@
     position: relative;
   }
   #connectCircle svg { width: 30px; height: 30px; color: var(--blue); }
-  #connectCircle .title { font-weight: 600; font-size: 15px; }
-  #connectCircle .sub { font-size: 12px; color: var(--blue); direction: rtl; }
+  #connectCircle .title { font-weight: 600; font-size: 23px; }
+  #connectCircle .sub { font-size: 18px; color: var(--blue); direction: rtl; }
   #scanRing {
     position: absolute;
     top: -1px; left: -1px; right: -1px; bottom: -1px;
@@ -147,8 +147,8 @@
     padding: 8px 4px;
     text-align: center;
   }
-  .tile .label { font-size: 10px; letter-spacing: 1px; color: var(--grey-text); text-transform: uppercase; }
-  .tile .value { font-size: 18px; font-weight: 700; margin-top: 2px; }
+  .tile .label { font-size: 15px; letter-spacing: 1px; color: var(--grey-text); text-transform: uppercase; }
+  .tile .value { font-size: 27px; font-weight: 700; margin-top: 2px; }
   #centerTile { display: flex; align-items: center; justify-content: center; }
   #centerIconWrap {
     width: 54px; height: 54px;
@@ -160,7 +160,7 @@
   #centerIconWrap.success { border-color: var(--green); background: var(--green); }
   #centerIconWrap.success svg { color: #fff; }
 
-  #statusLine { margin-top: 16px; font-size: 13px; text-align: center; min-height: 18px; }
+  #statusLine { margin-top: 16px; font-size: 20px; text-align: center; min-height: 18px; }
   #statusLine.blue { color: var(--blue); font-weight: 600; }
   #statusLine.plain { color: #4a4f59; }
   #statusBanner {
@@ -170,7 +170,7 @@
     color: var(--green);
     border-radius: 8px;
     padding: 8px 10px;
-    font-size: 13px;
+    font-size: 20px;
     text-align: center;
     display: none;
   }
@@ -188,7 +188,7 @@
     border: none;
     background: #fff;
     padding: 9px 0;
-    font-size: 12px;
+    font-size: 18px;
     color: #4a4f59;
     cursor: pointer;
   }
@@ -200,9 +200,14 @@
     text-align: center;
     padding-top: 24px;
   }
-  #targetLabel { font-size: 10px; letter-spacing: 1px; color: var(--grey-text); text-transform: uppercase; }
-  #targetValue { font-size: 26px; font-weight: 700; margin-top: 2px; }
-  #targetSub { font-size: 11px; color: var(--grey-text); margin-top: 2px; }
+  #targetLabel { font-size: 15px; letter-spacing: 1px; color: var(--grey-text); text-transform: uppercase; }
+  #targetValue { font-size: 39px; font-weight: 700; margin-top: 2px; }
+  #targetValue.editable {
+    cursor: pointer; color: var(--blue);
+    border-bottom: 2px dotted var(--blue);
+    display: inline-block;
+  }
+  #targetSub { font-size: 17px; color: var(--grey-text); margin-top: 2px; }
 
   /* ---- Address-entry modal (same interaction as mobile3's "change addr"
      keypad, restyled for this app's light theme) ---- */
@@ -216,9 +221,9 @@
     background: #fff; border: 1px solid var(--grey-border); border-radius: 14px;
     padding: 14px; width: 100%; max-width: 280px;
   }
-  #addrModalLabel { font-size: 13px; color: var(--grey-text); margin-bottom: 6px; }
+  #addrModalLabel { font-size: 20px; color: var(--grey-text); margin-bottom: 6px; }
   #addrModalInput {
-    width: 100%; font-size: 20px; font-weight: 700; text-align: center; padding: 8px;
+    width: 100%; font-size: 30px; font-weight: 700; text-align: center; padding: 8px;
     border-radius: 8px; border: 1px solid var(--grey-border); background: var(--grey-bg);
     color: #1a1d24; margin-bottom: 8px; font-family: inherit;
   }
@@ -226,13 +231,13 @@
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px;
   }
   #addrModalKeypad button {
-    font-size: 16px; font-weight: 600; padding: 10px 0; border-radius: 8px;
+    font-size: 24px; font-weight: 600; padding: 10px 0; border-radius: 8px;
     border: 1px solid var(--grey-border); background: #fff; color: #1a1d24;
   }
   #addrModalKeypad button:active { background: var(--grey-bg); }
   #addrModalButtons { display: flex; gap: 10px; }
   #addrModalButtons button {
-    flex: 1 1 auto; padding: 10px 14px; font-size: 14px; border-radius: 8px;
+    flex: 1 1 auto; padding: 10px 14px; font-size: 21px; border-radius: 8px;
     border: 1px solid var(--grey-border); background: #fff; color: #1a1d24;
   }
   #addrModalButtons button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
@@ -243,14 +248,14 @@
     border: none;
     border-radius: 10px;
     padding: 13px 0;
-    font-size: 15px;
+    font-size: 23px;
     font-weight: 600;
     color: #fff;
     background: var(--blue);
     cursor: pointer;
   }
   #programBtn:disabled { background: #c7cdd8; cursor: default; }
-  #programSub { font-size: 11px; color: var(--grey-text); margin-top: 6px; text-align: center; }
+  #programSub { font-size: 17px; color: var(--grey-text); margin-top: 6px; text-align: center; }
 
   /* -- bottom nav -- */
   nav {
@@ -266,7 +271,7 @@
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    font-size: 11px;
+    font-size: 17px;
     color: var(--grey-text);
     cursor: pointer;
   }
@@ -278,7 +283,7 @@
     max-height: 90px;
     overflow-y: auto;
     font-family: monospace;
-    font-size: 10px;
+    font-size: 15px;
     color: var(--grey-text);
     border-top: 1px dashed var(--grey-border);
     margin-top: 10px;
@@ -412,7 +417,7 @@ let targetAddress = 1;
 let doneCount = 0;
 let writingTarget = null;   // address we last sent "ch addr" for, while appState === 'writing'
 let lastProgrammed = null;  // address just confirmed written, shown while appState === 'programmed'
-let mode = 'sequential';    // 'sequential' | 'custom' — custom lets the technician type the target address
+let mode = 'custom';        // 'sequential' | 'custom' — custom lets the technician type the target address
 let lastChAddr = null;      // last address actually sent via "ch addr" in Custom mode — next prompt defaults to +1
 
 const connectScreen = document.getElementById('connectScreen');
@@ -499,15 +504,22 @@ function render() {
   modeCustomBtn.classList.toggle('active', mode === 'custom');
   modeSeqBtn.classList.toggle('active', mode === 'sequential');
 
+  targetValue.classList.toggle('editable', mode === 'custom');
   targetValue.textContent = pad3(targetAddress);
-  targetSub.textContent = (appState === 'writing') ? 'locked while writing'
+  targetSub.textContent = (mode === 'custom') ? 'tap to edit · Program sends & advances +1'
+    : (appState === 'writing') ? 'locked while writing'
     : (appState === 'programmed') ? 'auto-advanced · button locked'
-    : (mode === 'custom') ? 'tap Program address to pick the address'
     : 'read-only in Sequential';
 
-  programBtn.disabled = (appState !== 'detected');
-  programBtn.textContent = (appState === 'writing') ? 'Writing...' : 'Program address';
-  programSub.textContent = (appState === 'programmed') ? 'Remove programmed device · insert next' : '';
+  if (mode === 'custom') {
+    programBtn.disabled = !connected;
+    programBtn.textContent = 'Program address';
+    programSub.textContent = (lastChAddr === null) ? '' : `Last sent: ch addr${lastChAddr}`;
+  } else {
+    programBtn.disabled = (appState !== 'detected');
+    programBtn.textContent = (appState === 'writing') ? 'Writing...' : 'Program address';
+    programSub.textContent = (appState === 'programmed') ? 'Remove programmed device · insert next' : '';
+  }
 }
 
 let lastValue = null;
@@ -666,8 +678,9 @@ async function connect() {
     acquireWakeLock();
 
     appState = 'waiting';
-    mode = 'sequential';
+    mode = 'custom';
     targetAddress = 1;
+    lastChAddr = null;
     doneCount = 0;
     lastAddr = null;
     lastValue = null;
@@ -767,26 +780,44 @@ function promptNumericAddress(defaultVal) {
   });
 }
 
-// "Program address": in Sequential mode, sends straight away (targetAddress
-// auto-advances when the device is unclipped — see handleDeviceLine). In
-// Custom mode it first opens the keypad, pre-filled with (last address
-// actually sent) + 1 — same as mobile3's "change addr" — so repeatedly
-// tapping OK walks the address up by one each time, while the value can
-// still be edited freely before sending.
-programBtn.addEventListener('click', async () => {
-  if (appState !== 'detected') return;
+// Tapping the Target Address number itself (Custom mode only) opens the
+// keypad to correct it — e.g. to re-send the same address again if the
+// previous attempt didn't take. This only edits the value; it does not
+// send anything by itself.
+targetValue.addEventListener('click', async () => {
+  if (mode !== 'custom') return;
+  const input = await promptNumericAddress(String(targetAddress));
+  if (input === null) return; // cancelled
+  const trimmed = input.trim();
+  if (!/^\d{1,3}$/.test(trimmed)) return;
+  targetAddress = Math.min(parseInt(trimmed, 10), MAX_DEVICE_ADDR);
+  render();
+});
 
+// "Program address":
+// - Sequential mode: unchanged — requires a freshly-detected device, locks
+//   while writing, and only advances once the device is confirmed written
+//   and then unclipped (see handleDeviceLine).
+// - Custom mode: sends "ch addr<N>" for whatever Target Address currently
+//   shows, right away — no waiting for confirmation, so the same address
+//   can be re-sent immediately if it didn't take. Target Address then
+//   advances by 1 on its own, and "get device" is resent so the firmware
+//   starts probing address 0 again for the next (unconfigured) device —
+//   by the time it's swapped in, the app is already watching for it.
+programBtn.addEventListener('click', () => {
   if (mode === 'custom') {
-    const defaultVal = (lastChAddr === null) ? '1' : String(Math.min(lastChAddr + 1, MAX_DEVICE_ADDR));
-    const input = await promptNumericAddress(defaultVal);
-    if (input === null) return; // cancelled
-    const trimmed = input.trim();
-    if (!/^\d{1,3}$/.test(trimmed)) return;
-    if (appState !== 'detected') return; // device may have changed while the modal was open
-    lastChAddr = Math.min(parseInt(trimmed, 10), MAX_DEVICE_ADDR);
-    targetAddress = lastChAddr;
+    if (!characteristic) return;
+    const n = targetAddress;
+    lastChAddr = n;
+    targetAddress = Math.min(n + 1, MAX_DEVICE_ADDR);
+    doneCount++;
+    render();
+    sendText('ch addr' + n);
+    sendText('get device');
+    return;
   }
 
+  if (appState !== 'detected') return;
   writingTarget = targetAddress;
   appState = 'writing';
   render();
