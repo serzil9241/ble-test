@@ -282,6 +282,59 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   #programSub { font-size: 13px; color: var(--grey-text); margin-top: 4px; text-align: center; }
 
+  /* -- Loop test: scanning screen -- */
+  #loopScanScreen {
+    display: none; flex: 1; width: 100%; min-height: 0;
+    flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px;
+  }
+  #loopScanCircle {
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    border: 1px solid var(--grey-border);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 4px;
+    position: relative;
+  }
+  #loopScanRing {
+    position: absolute;
+    top: -1px; left: -1px; right: -1px; bottom: -1px;
+    border-radius: 50%;
+    border: 4px solid transparent;
+    border-top-color: var(--blue);
+    animation: spin 1s linear infinite;
+  }
+  #loopScanAddr { font-size: 44px; font-weight: 700; }
+  #loopScanLabel { font-size: 13px; letter-spacing: 1px; color: var(--grey-text); text-transform: uppercase; }
+  #loopScanSub { font-size: 15px; color: var(--grey-text); text-align: center; }
+  #loopCancelBtn {
+    margin-top: 6px; padding: 10px 22px; font-size: 15px;
+    border: 1px solid var(--grey-border); border-radius: 8px;
+    background: #fff; color: #4a4f59; cursor: pointer;
+  }
+
+  /* -- Loop test: results screen -- */
+  #loopResultsScreen {
+    display: none; flex: 1; width: 100%; min-height: 0;
+    flex-direction: column; align-items: center;
+    overflow-y: auto; padding-top: 10px;
+  }
+  #loopResultsHeader { font-size: 22px; font-weight: 700; margin-bottom: 10px; }
+  #loopResultsList { width: 100%; }
+  .loopResultRow {
+    display: flex; justify-content: space-between;
+    padding: 9px 2px; border-bottom: 1px solid var(--grey-border);
+    font-size: 16px;
+  }
+  .loopResultRow .count { font-weight: 700; }
+  #loopRescanBtn, #loopDoneBtn {
+    width: 100%; margin-top: 10px; border: none; border-radius: 10px;
+    padding: 12px 0; font-size: 17px; font-weight: 600; cursor: pointer;
+  }
+  #loopRescanBtn { background: #fff; border: 1px solid var(--grey-border); color: #1a1d24; }
+  #loopDoneBtn { background: var(--blue); color: #fff; margin-bottom: 10px; }
+
   /* -- bottom nav -- */
   nav {
     display: flex;
@@ -392,11 +445,31 @@
 
       <div id="logBox"></div>
     </div>
+
+    <!-- Loop test: scanning -->
+    <div id="loopScanScreen">
+      <div id="loopScanCircle">
+        <div id="loopScanRing"></div>
+        <div id="loopScanAddr">000</div>
+        <div id="loopScanLabel">Scanning address</div>
+      </div>
+      <div id="loopScanSub">Checking addresses 1-127 for devices...</div>
+      <button type="button" id="loopCancelBtn">Cancel</button>
+    </div>
+
+    <!-- Loop test: results -->
+    <div id="loopResultsScreen">
+      <div id="loopResultsHeader">Found <span id="loopResultsTotal">0</span> devices</div>
+      <div id="loopResultsList"></div>
+      <button type="button" id="loopRescanBtn">Scan again</button>
+      <button type="button" id="loopDoneBtn">Done</button>
+    </div>
   </main>
 
   <nav>
-    <button class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</button>
-    <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h5l2 2h11v10H3z"/></svg>Projects</button>
+    <button id="navHomeBtn" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</button>
+    <button id="navLoopBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 1-9 9"/><path d="M12 3v5l4-2.5z"/></svg>Loop test</button>
+    <button id="navProjectsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h5l2 2h11v10H3z"/></svg>Projects</button>
   </nav>
 </div>
 
@@ -462,6 +535,16 @@ let pendingCustomAddr = null;
 // never blocks the button while this is anything but 'idle'.
 let customPhase = 'idle';
 
+// ---- Loop test (scan every address 1-127, show a summary) ----
+// navScreen is independent of appState: it picks which screen is visible
+// under the header, while appState keeps tracking the BLE connection /
+// commissioning state machine underneath exactly as before.
+let navScreen = 'home';       // 'home' | 'loopScan' | 'loopResults'
+let loopScanAddr = 0;         // address shown spinning, 0-127 (client-paced estimate)
+let loopScanTimer = null;
+let loopResults = [];         // [{label, count}] parsed from the firmware's own summary lines
+let loopTotalFound = null;
+
 const connectScreen = document.getElementById('connectScreen');
 const seqScreen = document.getElementById('seqScreen');
 const connectCircle = document.getElementById('connectCircle');
@@ -479,6 +562,17 @@ const targetValue = document.getElementById('targetValue');
 const targetSub = document.getElementById('targetSub');
 const modeCustomBtn = document.getElementById('modeCustomBtn');
 const modeSeqBtn = document.getElementById('modeSeqBtn');
+const navHomeBtn = document.getElementById('navHomeBtn');
+const navLoopBtn = document.getElementById('navLoopBtn');
+const navProjectsBtn = document.getElementById('navProjectsBtn');
+const loopScanScreen = document.getElementById('loopScanScreen');
+const loopScanAddrEl = document.getElementById('loopScanAddr');
+const loopCancelBtn = document.getElementById('loopCancelBtn');
+const loopResultsScreen = document.getElementById('loopResultsScreen');
+const loopResultsTotalEl = document.getElementById('loopResultsTotal');
+const loopResultsListEl = document.getElementById('loopResultsList');
+const loopRescanBtn = document.getElementById('loopRescanBtn');
+const loopDoneBtn = document.getElementById('loopDoneBtn');
 
 // MAX_DEVICE_ADDR = 127, same bound as ble_manual_test_mobile3.html's "change addr".
 const MAX_DEVICE_ADDR = 127;
@@ -503,6 +597,37 @@ function render() {
   const connected = !!characteristic;
   bleIconBtn.className = 'iconBtn ' + (connected ? 'connected' : 'disconnected');
   doneBadgeCount.textContent = doneCount;
+
+  navHomeBtn.classList.toggle('active', navScreen === 'home');
+  navLoopBtn.classList.toggle('active', navScreen !== 'home');
+
+  if (navScreen === 'loopScan' || navScreen === 'loopResults') {
+    connectScreen.style.display = 'none';
+    seqScreen.style.display = 'none';
+    loopScanScreen.style.display = (navScreen === 'loopScan') ? 'flex' : 'none';
+    loopResultsScreen.style.display = (navScreen === 'loopResults') ? 'flex' : 'none';
+    if (navScreen === 'loopScan') {
+      loopScanAddrEl.textContent = pad3(loopScanAddr);
+    } else {
+      loopResultsTotalEl.textContent = (loopTotalFound === null) ? '0' : loopTotalFound;
+      loopResultsListEl.innerHTML = '';
+      loopResults.forEach(r => {
+        const row = document.createElement('div');
+        row.className = 'loopResultRow';
+        const label = document.createElement('span');
+        label.textContent = r.label;
+        const count = document.createElement('span');
+        count.className = 'count';
+        count.textContent = r.count;
+        row.appendChild(label);
+        row.appendChild(count);
+        loopResultsListEl.appendChild(row);
+      });
+    }
+    return;
+  }
+  loopScanScreen.style.display = 'none';
+  loopResultsScreen.style.display = 'none';
 
   if (appState === 'connect' || appState === 'scanning') {
     connectScreen.style.display = 'flex';
@@ -676,6 +801,81 @@ function handleDeviceLine(text) {
   }
 }
 
+// ---- Loop test (firmware's own "get all devices" scan, addresses 1-127) ----
+// Sends "get all devices", which makes the firmware poll every address on
+// its own and finish with a "Found %d devices" line followed by one summary
+// line per device category it actually found (see Prog7000_App.c
+// WORK_STATE_GET_ALL_DEVICES / _END). While this runs, incoming lines are
+// routed here instead of handleDeviceLine (see handleNotification) so they
+// never disturb the Sequential/Custom commissioning state underneath.
+const LOOP_FOUND_RE = /^Found (\d+) devices/;
+const LOOP_CATEGORY_RE = /^(.+?)\s{2}(\d+)\s*$/;
+
+function startLoopTest() {
+  if (!characteristic) return;
+  navScreen = 'loopScan';
+  loopScanAddr = 0;
+  loopResults = [];
+  loopTotalFound = null;
+  render();
+  clearInterval(loopScanTimer);
+  // Purely a cosmetic pace estimate (firmware allots ~50ms per address) —
+  // a real "One Device Addr=X ..." line below snaps this to X whenever one
+  // arrives, and completion is always driven by the real "Found" line, not
+  // by this timer reaching 127.
+  loopScanTimer = setInterval(() => {
+    if (loopScanAddr < 127) {
+      loopScanAddr++;
+      render();
+    }
+  }, 50);
+  sendText('get all devices');
+}
+
+function exitLoopTest() {
+  clearInterval(loopScanTimer);
+  loopScanTimer = null;
+  navScreen = 'home';
+  render();
+  // Resume the normal one-device commissioning flow underneath, same as a
+  // fresh connect — the firmware's scan left it idle, not probing address 0.
+  if (characteristic) {
+    sendText('get device');
+  }
+}
+
+function handleLoopTestLine(text) {
+  const trimmed = text.trim();
+
+  const foundMatch = LOOP_FOUND_RE.exec(trimmed);
+  if (foundMatch) {
+    clearInterval(loopScanTimer);
+    loopScanTimer = null;
+    loopTotalFound = parseInt(foundMatch[1], 10);
+    loopResults = [];
+    navScreen = 'loopResults';
+    render();
+    return;
+  }
+
+  if (navScreen === 'loopResults') {
+    const categoryMatch = LOOP_CATEGORY_RE.exec(trimmed);
+    if (categoryMatch) {
+      loopResults.push({ label: categoryMatch[1], count: parseInt(categoryMatch[2], 10) });
+      render();
+    }
+    return;
+  }
+
+  // Still scanning: snap the displayed address to a real device the moment
+  // one answers, instead of relying only on the client-side pace estimate.
+  const dm = ONE_DEVICE_RE.exec(trimmed);
+  if (dm) {
+    loopScanAddr = parseInt(dm[1], 10);
+    render();
+  }
+}
+
 // ---- BLE plumbing (same approach as ble_manual_test_mobile3.html) ----
 
 function textToHexAsciiPayload(text) {
@@ -710,7 +910,11 @@ function handleNotification(bytes) {
     return;
   }
   log(text.trim());
-  handleDeviceLine(text);
+  if (navScreen === 'loopScan' || navScreen === 'loopResults') {
+    handleLoopTestLine(text);
+  } else {
+    handleDeviceLine(text);
+  }
 }
 
 function queueGattWrite(payload) {
@@ -788,6 +992,7 @@ async function connect() {
     doneCount = 0;
     lastAddr = null;
     lastValue = null;
+    navScreen = 'home';
     render();
     sendText('get device');
   } catch (err) {
@@ -804,6 +1009,9 @@ function onDisconnected() {
   characteristic = null;
   server = null;
   appState = 'connect';
+  clearInterval(loopScanTimer);
+  loopScanTimer = null;
+  navScreen = 'home';
   render();
 }
 
@@ -961,6 +1169,26 @@ modeSeqBtn.addEventListener('click', () => {
   // Switching mode itself never triggers a write — only a device newly
   // detected (handleDeviceLine) or an explicit address edit (targetValue
   // click handler) does.
+});
+
+// ---- Loop test nav wiring ----
+navHomeBtn.addEventListener('click', () => {
+  if (navScreen === 'home') return;
+  exitLoopTest();
+});
+navLoopBtn.addEventListener('click', () => {
+  if (navScreen === 'loopScan') return; // already scanning
+  startLoopTest();
+});
+loopCancelBtn.addEventListener('click', () => {
+  sendText('stop');
+  exitLoopTest();
+});
+loopRescanBtn.addEventListener('click', () => {
+  startLoopTest();
+});
+loopDoneBtn.addEventListener('click', () => {
+  exitLoopTest();
 });
 
 render();
