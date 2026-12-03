@@ -326,10 +326,49 @@
   /* -- Loop test: results screen -- */
   #loopResultsScreen {
     display: none; flex: 1; width: 100%; min-height: 0;
-    flex-direction: column; align-items: center;
-    overflow-y: auto; padding-top: 10px;
+    flex-direction: column; align-items: stretch;
+    overflow-y: auto; padding: 10px 0 14px;
   }
-  #loopResultsHeader { font-size: 22px; font-weight: 700; margin-bottom: 10px; }
+  #loopResultsTitle { font-size: 22px; font-weight: 700; margin-bottom: 10px; }
+
+  /* Duplicate addresses: warning banner + a grid of square cards, one per
+     colliding address — shown instead of the green "Loop functional"
+     banner whenever at least one was found. */
+  #loopDupSection { display: none; }
+  #loopDupSubtitle { font-size: 13px; color: var(--grey-text); margin-bottom: 8px; }
+  #loopDupBanner {
+    display: flex; align-items: center; gap: 8px;
+    background: #fdecea; color: var(--red);
+    border-radius: 8px; padding: 9px 10px;
+    font-size: 14px; font-weight: 600;
+    margin-bottom: 10px;
+  }
+  #loopDupBanner svg { width: 18px; height: 18px; flex-shrink: 0; }
+  #loopDupGrid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    margin-bottom: 16px;
+  }
+  .loopDupCard {
+    border: 1px solid #f3b4ac; background: #fdecea; border-radius: 10px;
+    padding: 10px 2px; text-align: center; color: var(--red); cursor: pointer;
+  }
+  .loopDupCard .addr { font-size: 22px; font-weight: 700; }
+  .loopDupCard .sub { font-size: 11px; margin-top: 2px; }
+
+  #loopOkBanner {
+    display: flex; align-items: center; gap: 10px;
+    background: #e8f6ee; color: var(--green);
+    border-radius: 8px; padding: 10px 12px;
+    margin-bottom: 14px;
+  }
+  #loopOkBanner svg { width: 22px; height: 22px; flex-shrink: 0; }
+  #loopOkTitle { font-weight: 700; font-size: 15px; }
+  #loopOkSub { font-size: 13px; margin-top: 1px; }
+
+  #loopCategoryLabel {
+    font-size: 12px; letter-spacing: 1px; color: var(--grey-text);
+    text-transform: uppercase; margin: 14px 0 2px;
+  }
   #loopResultsList { width: 100%; }
   .loopResultRow {
     display: flex; justify-content: space-between;
@@ -474,8 +513,39 @@
 
     <!-- Loop test: results -->
     <div id="loopResultsScreen">
-      <div id="loopResultsHeader">Found <span id="loopResultsTotal">0</span> devices</div>
+      <div id="loopResultsTitle">Loop diagnostics</div>
+
+      <div id="loopDupSection">
+        <div id="loopDupSubtitle">Tap an address to blink both devices</div>
+        <div id="loopDupBanner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a1 1 0 0 0 .9 1.5h18.6a1 1 0 0 0 .9-1.5L13.7 3.9a1 1 0 0 0-1.7 0z"/></svg>
+          <span id="loopDupBannerText">0 duplicate addresses found on the loop</span>
+        </div>
+        <div id="loopDupGrid"></div>
+      </div>
+
+      <div id="loopOkBanner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/></svg>
+        <div>
+          <div id="loopOkTitle">Loop functional</div>
+          <div id="loopOkSub">No duplicate addresses found</div>
+        </div>
+      </div>
+
+      <div class="tilesRow">
+        <div class="tile">
+          <div class="label">Total devices</div>
+          <div class="value" id="loopTotalDevicesVal">0</div>
+        </div>
+        <div class="tile">
+          <div class="label">Free addr</div>
+          <div class="value" id="loopFreeAddrVal">0</div>
+        </div>
+      </div>
+
+      <div id="loopCategoryLabel">By category</div>
       <div id="loopResultsList"></div>
+
       <button type="button" id="loopRescanBtn">Scan again</button>
       <button type="button" id="loopDoneBtn">Done</button>
     </div>
@@ -557,7 +627,8 @@ let customPhase = 'idle';
 let navScreen = 'home';       // 'home' | 'loopScan' | 'loopResults'
 let loopScanAddr = 0;         // address shown spinning, 0-127 (client-paced estimate)
 let loopScanTimer = null;
-let loopResults = [];         // [{label, count}] parsed from the firmware's own summary lines
+let loopResults = [];         // [{label, count}] device-category lines from the firmware's summary
+let loopDuplicateAddrs = [];  // addresses the firmware flagged via "Same Address = N"
 let loopTotalFound = null;
 
 const connectScreen = document.getElementById('connectScreen');
@@ -593,10 +664,15 @@ const LOOP_RING_R = 95;
 const LOOP_RING_CIRCUMFERENCE = 2 * Math.PI * LOOP_RING_R;
 loopScanProgressRingEl.style.strokeDasharray = String(LOOP_RING_CIRCUMFERENCE);
 const loopResultsScreen = document.getElementById('loopResultsScreen');
-const loopResultsTotalEl = document.getElementById('loopResultsTotal');
 const loopResultsListEl = document.getElementById('loopResultsList');
 const loopRescanBtn = document.getElementById('loopRescanBtn');
 const loopDoneBtn = document.getElementById('loopDoneBtn');
+const loopDupSection = document.getElementById('loopDupSection');
+const loopDupBannerText = document.getElementById('loopDupBannerText');
+const loopDupGrid = document.getElementById('loopDupGrid');
+const loopOkBanner = document.getElementById('loopOkBanner');
+const loopTotalDevicesVal = document.getElementById('loopTotalDevicesVal');
+const loopFreeAddrVal = document.getElementById('loopFreeAddrVal');
 
 // MAX_DEVICE_ADDR = 127, same bound as ble_manual_test_mobile3.html's "change addr".
 const MAX_DEVICE_ADDR = 127;
@@ -635,7 +711,33 @@ function render() {
       const progress = Math.max(0, Math.min(1, loopScanAddr / 127));
       loopScanProgressRingEl.style.strokeDashoffset = String(LOOP_RING_CIRCUMFERENCE * (1 - progress));
     } else {
-      loopResultsTotalEl.textContent = (loopTotalFound === null) ? '0' : loopTotalFound;
+      const total = (loopTotalFound === null) ? 0 : loopTotalFound;
+      loopTotalDevicesVal.textContent = total;
+      loopFreeAddrVal.textContent = MAX_DEVICE_ADDR - total;
+
+      const hasDuplicates = loopDuplicateAddrs.length > 0;
+      loopDupSection.style.display = hasDuplicates ? 'block' : 'none';
+      loopOkBanner.style.display = hasDuplicates ? 'none' : 'flex';
+      if (hasDuplicates) {
+        loopDupBannerText.textContent = loopDuplicateAddrs.length === 1
+          ? '1 duplicate address found on the loop'
+          : `${loopDuplicateAddrs.length} duplicate addresses found on the loop`;
+        loopDupGrid.innerHTML = '';
+        loopDuplicateAddrs.forEach(addr => {
+          const card = document.createElement('div');
+          card.className = 'loopDupCard';
+          const addrEl = document.createElement('div');
+          addrEl.className = 'addr';
+          addrEl.textContent = pad3(addr);
+          const subEl = document.createElement('div');
+          subEl.className = 'sub';
+          subEl.textContent = '×2 devices';
+          card.appendChild(addrEl);
+          card.appendChild(subEl);
+          loopDupGrid.appendChild(card);
+        });
+      }
+
       loopResultsListEl.innerHTML = '';
       loopResults.forEach(r => {
         const row = document.createElement('div');
@@ -847,6 +949,7 @@ function startLoopTest() {
   navScreen = 'loopScan';
   loopScanAddr = 0;
   loopResults = [];
+  loopDuplicateAddrs = [];
   loopTotalFound = null;
   render();
   clearInterval(loopScanTimer);
@@ -884,6 +987,7 @@ function handleLoopTestLine(text) {
     loopScanTimer = null;
     loopTotalFound = parseInt(foundMatch[1], 10);
     loopResults = [];
+    loopDuplicateAddrs = [];
     navScreen = 'loopResults';
     render();
     return;
@@ -892,7 +996,7 @@ function handleLoopTestLine(text) {
   if (navScreen === 'loopResults') {
     const sameAddrMatch = LOOP_SAME_ADDR_RE.exec(trimmed);
     if (sameAddrMatch) {
-      loopResults.push({ label: 'Same Address', count: parseInt(sameAddrMatch[1], 10) });
+      loopDuplicateAddrs.push(parseInt(sameAddrMatch[1], 10));
       render();
       return;
     }
