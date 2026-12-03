@@ -351,9 +351,14 @@
   .loopDupCard {
     border: 1px solid #f3b4ac; background: #fdecea; border-radius: 10px;
     padding: 10px 2px; text-align: center; color: var(--red); cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
   }
   .loopDupCard .addr { font-size: 22px; font-weight: 700; }
   .loopDupCard .sub { font-size: 11px; margin-top: 2px; }
+  /* Tapped once: LED is on — a solid fill makes that obvious at a glance. */
+  .loopDupCard.ledOn {
+    background: var(--red); border-color: var(--red); color: #fff;
+  }
 
   #loopOkBanner {
     display: flex; align-items: center; gap: 10px;
@@ -516,7 +521,7 @@
       <div id="loopResultsTitle">Loop diagnostics</div>
 
       <div id="loopDupSection">
-        <div id="loopDupSubtitle">Tap an address to blink both devices</div>
+        <div id="loopDupSubtitle">Tap an address to turn its LED on/off</div>
         <div id="loopDupBanner">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a1 1 0 0 0 .9 1.5h18.6a1 1 0 0 0 .9-1.5L13.7 3.9a1 1 0 0 0-1.7 0z"/></svg>
           <span id="loopDupBannerText">0 duplicate addresses found on the loop</span>
@@ -630,6 +635,10 @@ let loopScanTimer = null;
 let loopResults = [];         // [{label, count}] device-category lines from the firmware's summary
 let loopDuplicateAddrs = [];  // addresses the firmware flagged via "Same Address = N"
 let loopTotalFound = null;
+// Per-duplicate-address LED state: undefined = never tapped ("x2 devices"
+// shown), true = LED ON, false = LED OFF — set optimistically on tap, same
+// as the rest of this app never waits for a device's own confirmation.
+let loopLedState = new Map();
 
 const connectScreen = document.getElementById('connectScreen');
 const seqScreen = document.getElementById('seqScreen');
@@ -724,14 +733,18 @@ function render() {
           : `${loopDuplicateAddrs.length} duplicate addresses found on the loop`;
         loopDupGrid.innerHTML = '';
         loopDuplicateAddrs.forEach(addr => {
+          const ledState = loopLedState.get(addr); // undefined | true (on) | false (off)
           const card = document.createElement('div');
-          card.className = 'loopDupCard';
+          card.className = 'loopDupCard' + (ledState === true ? ' ledOn' : '');
+          card.dataset.addr = addr;
           const addrEl = document.createElement('div');
           addrEl.className = 'addr';
           addrEl.textContent = pad3(addr);
           const subEl = document.createElement('div');
           subEl.className = 'sub';
-          subEl.textContent = '×2 devices';
+          subEl.textContent = (ledState === true) ? 'LED ON'
+            : (ledState === false) ? 'LED OFF'
+            : '×2 devices';
           card.appendChild(addrEl);
           card.appendChild(subEl);
           loopDupGrid.appendChild(card);
@@ -950,6 +963,7 @@ function startLoopTest() {
   loopScanAddr = 0;
   loopResults = [];
   loopDuplicateAddrs = [];
+  loopLedState.clear();
   loopTotalFound = null;
   render();
   clearInterval(loopScanTimer);
@@ -988,6 +1002,7 @@ function handleLoopTestLine(text) {
     loopTotalFound = parseInt(foundMatch[1], 10);
     loopResults = [];
     loopDuplicateAddrs = [];
+    loopLedState.clear();
     navScreen = 'loopResults';
     render();
     return;
@@ -1330,6 +1345,22 @@ loopRescanBtn.addEventListener('click', () => {
 });
 loopDoneBtn.addEventListener('click', () => {
   exitLoopTest();
+});
+
+// Tapping a duplicate-address card toggles that device's LED, optimistically
+// (same as the rest of this app — no waiting for the device to confirm):
+// first tap sends LED ON (addr<N>opc2) and fills the card solid red; second
+// tap sends LED OFF (addr<N>opc3) and clears it back. LED_ON=2/LED_OFF=3 —
+// service_detector.h, same generic "addr<N>opc<N>" command as
+// ble_manual_test_mobile3.html's own Led ON/OFF buttons.
+loopDupGrid.addEventListener('click', (e) => {
+  const card = e.target.closest('.loopDupCard');
+  if (!card) return;
+  const addr = parseInt(card.dataset.addr, 10);
+  const turningOn = loopLedState.get(addr) !== true;
+  loopLedState.set(addr, turningOn);
+  sendText(`addr${addr}opc${turningOn ? 2 : 3}`);
+  render();
 });
 
 render();
