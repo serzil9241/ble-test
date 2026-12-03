@@ -51,13 +51,13 @@
   }
   #backBtn svg { width: 20px; height: 20px; }
   #logoBadge {
-    border: 3px solid #c0392b;
-    border-radius: 6px;
-    padding: 4px 16px;
+    border: 2px solid #c0392b;
+    border-radius: 5px;
+    padding: 3px 13px;
     font-weight: 800;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     color: #c0392b;
-    font-size: 26px;
+    font-size: 21px;
   }
   #headerIcons { display: flex; gap: 8px; }
   .iconBtn {
@@ -80,27 +80,28 @@
     justify-content: center;
     gap: 6px;
     padding: 6px 0 2px;
-    font-size: 18px;
+    font-size: 15px;
     color: var(--grey-text);
   }
   #doneBadgeCount {
     display: inline-flex;
     align-items: center; justify-content: center;
-    width: 22px; height: 22px;
+    width: 19px; height: 19px;
     border-radius: 50%;
     background: var(--blue);
     color: #fff;
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 700;
   }
 
   /* ---- Body ---- */
   main {
     flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 10px 18px 0;
+    padding: 8px 18px 0;
   }
 
   /* -- connect / scanning screen -- */
@@ -126,8 +127,8 @@
     position: relative;
   }
   #connectCircle svg { width: 30px; height: 30px; color: var(--blue); }
-  #connectCircle .title { font-weight: 600; font-size: 23px; }
-  #connectCircle .sub { font-size: 18px; color: var(--blue); direction: rtl; }
+  #connectCircle .title { font-weight: 600; font-size: 18px; }
+  #connectCircle .sub { font-size: 15px; color: var(--blue); direction: rtl; }
   #scanRing {
     position: absolute;
     top: -1px; left: -1px; right: -1px; bottom: -1px;
@@ -140,7 +141,11 @@
   @keyframes spin { to { transform: rotate(360deg); } }
 
   /* -- sequential commissioning screen -- */
-  #seqScreen { display: none; width: 100%; flex: 1; flex-direction: column; align-items: center; }
+  #seqScreen {
+    display: none; width: 100%; flex: 1; min-height: 0;
+    flex-direction: column; align-items: center;
+    overflow-y: auto;
+  }
   .tilesRow { display: flex; width: 100%; gap: 8px; margin-top: 6px; }
   .tile {
     flex: 1;
@@ -149,8 +154,8 @@
     padding: 8px 4px;
     text-align: center;
   }
-  .tile .label { font-size: 15px; letter-spacing: 1px; color: var(--grey-text); text-transform: uppercase; }
-  .tile .value { font-size: 27px; font-weight: 700; margin-top: 2px; }
+  .tile .label { font-size: 12px; letter-spacing: 1px; color: var(--grey-text); text-transform: uppercase; }
+  .tile .value { font-size: 21px; font-weight: 700; margin-top: 2px; }
   #centerTile { display: flex; align-items: center; justify-content: center; }
   #centerIconWrap {
     width: 54px; height: 54px;
@@ -162,7 +167,7 @@
   #centerIconWrap.success { border-color: var(--green); background: var(--green); }
   #centerIconWrap.success svg { color: #fff; }
 
-  #statusLine { margin-top: 16px; font-size: 20px; text-align: center; min-height: 18px; }
+  #statusLine { margin-top: 10px; font-size: 16px; text-align: center; min-height: 18px; }
   #statusLine.blue { color: var(--blue); font-weight: 600; }
   #statusLine.plain { color: #4a4f59; }
   #statusBanner {
@@ -172,13 +177,13 @@
     color: var(--green);
     border-radius: 8px;
     padding: 8px 10px;
-    font-size: 20px;
+    font-size: 16px;
     text-align: center;
     display: none;
   }
 
   #modeRow {
-    margin-top: 16px;
+    margin-top: 10px;
     display: flex;
     width: 100%;
     border: 1px solid var(--grey-border);
@@ -190,7 +195,7 @@
     border: none;
     background: #fff;
     padding: 9px 0;
-    font-size: 18px;
+    font-size: 14px;
     color: #4a4f59;
     cursor: pointer;
   }
@@ -200,16 +205,16 @@
     margin-top: auto;
     width: 100%;
     text-align: center;
-    padding-top: 24px;
+    padding-top: 14px;
   }
-  #targetLabel { font-size: 15px; letter-spacing: 1px; color: var(--grey-text); text-transform: uppercase; }
-  #targetValue { font-size: 39px; font-weight: 700; margin-top: 2px; }
+  #targetLabel { font-size: 12px; letter-spacing: 1px; color: var(--grey-text); text-transform: uppercase; }
+  #targetValue { font-size: 32px; font-weight: 700; margin-top: 2px; }
   #targetValue.editable {
     cursor: pointer; color: var(--blue);
     border-bottom: 2px dotted var(--blue);
     display: inline-block;
   }
-  #targetSub { font-size: 17px; color: var(--grey-text); margin-top: 2px; }
+  #targetSub { font-size: 13px; color: var(--grey-text); margin-top: 2px; }
 
   /* ---- Address-entry modal (same interaction as mobile3's "change addr"
      keypad, restyled for this app's light theme) ---- */
@@ -223,9 +228,9 @@
     background: #fff; border: 1px solid var(--grey-border); border-radius: 14px;
     padding: 14px; width: 100%; max-width: 280px;
   }
-  #addrModalLabel { font-size: 20px; color: var(--grey-text); margin-bottom: 6px; }
+  #addrModalLabel { font-size: 16px; color: var(--grey-text); margin-bottom: 6px; }
   #addrModalInput {
-    width: 100%; font-size: 30px; font-weight: 700; text-align: center; padding: 8px;
+    width: 100%; font-size: 24px; font-weight: 700; text-align: center; padding: 8px;
     border-radius: 8px; border: 1px solid var(--grey-border); background: var(--grey-bg);
     color: #1a1d24; margin-bottom: 8px; font-family: inherit;
   }
@@ -233,37 +238,38 @@
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px;
   }
   #addrModalKeypad button {
-    font-size: 24px; font-weight: 600; padding: 10px 0; border-radius: 8px;
+    font-size: 19px; font-weight: 600; padding: 10px 0; border-radius: 8px;
     border: 1px solid var(--grey-border); background: #fff; color: #1a1d24;
   }
   #addrModalKeypad button:active { background: var(--grey-bg); }
   #addrModalButtons { display: flex; gap: 10px; }
   #addrModalButtons button {
-    flex: 1 1 auto; padding: 10px 14px; font-size: 21px; border-radius: 8px;
+    flex: 1 1 auto; padding: 10px 14px; font-size: 17px; border-radius: 8px;
     border: 1px solid var(--grey-border); background: #fff; color: #1a1d24;
   }
   #addrModalButtons button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
 
   #programBtn {
-    margin-top: 14px;
+    margin-top: 10px;
     width: 100%;
     border: none;
     border-radius: 10px;
-    padding: 13px 0;
-    font-size: 23px;
+    padding: 12px 0;
+    font-size: 18px;
     font-weight: 600;
     color: #fff;
     background: var(--blue);
     cursor: pointer;
   }
   #programBtn:disabled { background: #c7cdd8; cursor: default; }
-  #programSub { font-size: 17px; color: var(--grey-text); margin-top: 6px; text-align: center; }
+  #programSub { font-size: 13px; color: var(--grey-text); margin-top: 4px; text-align: center; }
 
   /* -- bottom nav -- */
   nav {
     display: flex;
+    flex-shrink: 0;
     border-top: 1px solid var(--grey-border);
-    padding: 8px 0 14px;
+    padding: 6px 0 10px;
   }
   nav button {
     flex: 1;
@@ -273,7 +279,7 @@
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    font-size: 17px;
+    font-size: 13px;
     color: var(--grey-text);
     cursor: pointer;
   }
