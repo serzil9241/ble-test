@@ -836,6 +836,11 @@ function handleDeviceLine(text) {
 // never disturb the Sequential/Custom commissioning state underneath.
 const LOOP_FOUND_RE = /^Found (\d+) devices/;
 const LOOP_CATEGORY_RE = /^(.+?)\s{2}(\d+)\s*$/;
+// Sent once per address the firmware flags as a duplicate/same-address
+// collision on the loop (Prog7000_App.c same_addr[], signal-level based) —
+// a different "Label = N" shape than the category lines above, so it needs
+// its own regex or it silently fails to match and the line is just dropped.
+const LOOP_SAME_ADDR_RE = /^Same Address\s*=\s*(\d+)/;
 
 function startLoopTest() {
   if (!characteristic) return;
@@ -885,6 +890,12 @@ function handleLoopTestLine(text) {
   }
 
   if (navScreen === 'loopResults') {
+    const sameAddrMatch = LOOP_SAME_ADDR_RE.exec(trimmed);
+    if (sameAddrMatch) {
+      loopResults.push({ label: 'Same Address', count: parseInt(sameAddrMatch[1], 10) });
+      render();
+      return;
+    }
     const categoryMatch = LOOP_CATEGORY_RE.exec(trimmed);
     if (categoryMatch) {
       loopResults.push({ label: categoryMatch[1], count: parseInt(categoryMatch[2], 10) });
