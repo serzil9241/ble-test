@@ -70,6 +70,8 @@
   .iconBtn svg { width: 18px; height: 18px; }
   #bleIconBtn.connected { color: var(--blue); border-color: var(--blue); }
   #bleIconBtn.disconnected { color: var(--grey-text); }
+  #logToggleBtn { color: #1a1d24; cursor: pointer; }
+  #logToggleBtn.active { color: var(--blue); border-color: var(--blue); background: #eef2fb; }
 
   /* ---- "done this session" badge ---- */
   #doneBadge {
@@ -279,6 +281,7 @@
   nav button.active { color: var(--blue); }
 
   #logBox {
+    display: none;
     width: 100%;
     max-height: 90px;
     overflow-y: auto;
@@ -289,6 +292,7 @@
     margin-top: 10px;
     padding-top: 4px;
   }
+  #logBox.open { display: block; }
 </style>
 </head>
 <body>
@@ -299,6 +303,9 @@
     </button>
     <div id="logoBadge">TELEFIRE</div>
     <div id="headerIcons">
+      <button type="button" class="iconBtn" id="logToggleBtn" title="Show/hide log">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      </button>
       <div class="iconBtn disconnected" id="bleIconBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg>
       </div>
@@ -419,6 +426,11 @@ let writingTarget = null;   // address we last sent "ch addr" for, while appStat
 let lastProgrammed = null;  // address just confirmed written, shown while appState === 'programmed'
 let mode = 'custom';        // 'sequential' | 'custom' — custom lets the technician type the target address
 let lastChAddr = null;      // last address actually sent via "ch addr" in Custom mode — next prompt defaults to +1
+// Custom mode: address we just sent via "ch addr" and are waiting to see
+// echoed back before it's safe to resend "get device" (see handleDeviceLine
+// — sending "get device" too early races the pending address change and
+// usually cancels it before the firmware applies it).
+let pendingCustomAddr = null;
 
 const connectScreen = document.getElementById('connectScreen');
 const seqScreen = document.getElementById('seqScreen');
@@ -427,6 +439,7 @@ const scanRing = document.getElementById('scanRing');
 const connectTitle = document.getElementById('connectTitle');
 const connectSub = document.getElementById('connectSub');
 const bleIconBtn = document.getElementById('bleIconBtn');
+const logToggleBtn = document.getElementById('logToggleBtn');
 const valueTile = document.getElementById('valueTile');
 const addrTile = document.getElementById('addrTile');
 const centerIconWrap = document.getElementById('centerIconWrap');
@@ -547,8 +560,18 @@ function handleDeviceLine(text) {
         appState = 'programmed';
       }
       // else: device hasn't answered at the new address yet — keep waiting.
-    } else if (appState !== 'programmed') {
-      appState = 'detected';
+    } else {
+      if (appState !== 'programmed') {
+        appState = 'detected';
+      }
+      // Custom mode: the device just confirmed the address we last sent —
+      // only now is it safe to resend "get device" (see note by
+      // pendingCustomAddr below; sending it any earlier races the pending
+      // "ch addr" and usually cancels it before the firmware applies it).
+      if (mode === 'custom' && pendingCustomAddr !== null && addr === pendingCustomAddr) {
+        pendingCustomAddr = null;
+        sendText('get device');
+      }
     }
     render();
     return;
@@ -565,6 +588,12 @@ function handleDeviceLine(text) {
       if (mode === 'sequential') {
         targetAddress++;
       }
+      sendText('get device');
+    } else if (mode === 'custom' && pendingCustomAddr !== null) {
+      // Device disappeared before confirming the new address (unclipped
+      // too fast, or the change silently failed) — re-arm anyway so the
+      // next device isn't missed.
+      pendingCustomAddr = null;
       sendText('get device');
     }
     if (appState !== 'writing') {
@@ -681,6 +710,7 @@ async function connect() {
     mode = 'custom';
     targetAddress = 1;
     lastChAddr = null;
+    pendingCustomAddr = null;
     doneCount = 0;
     lastAddr = null;
     lastValue = null;
@@ -716,6 +746,11 @@ connectCircle.addEventListener('click', () => {
   if (appState === 'connect') connect();
 });
 backBtn.addEventListener('click', disconnect);
+
+logToggleBtn.addEventListener('click', () => {
+  const nowOpen = logBox.classList.toggle('open');
+  logToggleBtn.classList.toggle('active', nowOpen);
+});
 
 // ---- Address entry modal (same UX as ble_manual_test_mobile3.html's
 // "change addr" button: readonly input, our own keypad — never summons the
@@ -809,11 +844,14 @@ programBtn.addEventListener('click', () => {
     if (!characteristic) return;
     const n = targetAddress;
     lastChAddr = n;
+    pendingCustomAddr = n;
     targetAddress = Math.min(n + 1, MAX_DEVICE_ADDR);
     doneCount++;
     render();
     sendText('ch addr' + n);
-    sendText('get device');
+    // "get device" is NOT sent here — see pendingCustomAddr: it's sent once
+    // the device confirms this address (or, failing that, once it goes
+    // quiet) from handleDeviceLine, never immediately after "ch addr".
     return;
   }
 
