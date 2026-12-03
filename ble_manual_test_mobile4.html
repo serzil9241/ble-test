@@ -385,12 +385,35 @@
     font-size: 16px;
   }
   .loopResultRow .count { font-weight: 700; }
-  #loopRescanBtn, #loopDoneBtn {
+  #loopRescanBtn, #loopViewAllBtn, #loopReportBtn {
     width: 100%; margin-top: 10px; border: none; border-radius: 10px;
     padding: 12px 0; font-size: 17px; font-weight: 600; cursor: pointer;
   }
   #loopRescanBtn { background: #fff; border: 1px solid var(--grey-border); color: #1a1d24; }
-  #loopDoneBtn { background: var(--blue); color: #fff; margin-bottom: 10px; }
+  #loopViewAllBtn { background: var(--blue); color: #fff; }
+  #loopReportBtn { background: #fff; border: 1px solid var(--grey-border); color: #1a1d24; margin-bottom: 10px; }
+
+  /* -- Loop test: device list screen (per-address, with icon) — same
+     dark-badge icon style and row layout as
+     ble_manual_test_mobile3.html's own device list. -- */
+  #deviceListScreen {
+    display: none; flex: 1; width: 100%; min-height: 0;
+    flex-direction: column; overflow-y: auto; padding: 10px 14px 14px 0;
+  }
+  #deviceListTitle { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  #deviceListSummary { font-size: 14px; color: var(--grey-text); margin-bottom: 8px; }
+  .deviceListLine {
+    padding: 10px 0; border-bottom: 1px solid var(--grey-border);
+    font-size: 16px; display: flex; align-items: center; gap: 12px;
+  }
+  .deviceListLine .devAddr { font-weight: 600; flex: 0 0 auto; }
+  .deviceListLine .devType { color: var(--grey-text); flex: 1 1 auto; text-align: left; }
+  .deviceListLine .devIcon { flex: 0 0 auto; border-radius: 4px; }
+  #deviceListBackBtn {
+    width: 100%; margin-top: 10px; margin-bottom: 10px; border-radius: 10px;
+    padding: 12px 0; font-size: 17px; font-weight: 600; cursor: pointer;
+    background: #fff; border: 1px solid var(--grey-border); color: #1a1d24;
+  }
 
   /* -- bottom nav -- */
   nav {
@@ -556,7 +579,17 @@
       <div id="loopResultsList"></div>
 
       <button type="button" id="loopRescanBtn">Scan again</button>
-      <button type="button" id="loopDoneBtn">Done</button>
+      <button type="button" id="loopViewAllBtn">View All Devices</button>
+      <button type="button" id="loopReportBtn">Generate Loop Summary Report</button>
+    </div>
+
+    <!-- Loop test: every device by address, with its own icon — same
+         artwork/labels as ble_manual_test_mobile3.html's device list. -->
+    <div id="deviceListScreen">
+      <div id="deviceListTitle">All Devices</div>
+      <div id="deviceListSummary">Requesting…</div>
+      <div id="deviceListRowsEl"></div>
+      <button type="button" id="deviceListBackBtn">Back to summary</button>
     </div>
   </main>
 
@@ -644,6 +677,18 @@ let loopTotalFound = null;
 // as the rest of this app never waits for a device's own confirmation.
 let loopLedState = new Map();
 
+// All loop-test screens — used wherever "is this one of the loop screens"
+// needs checking (routing incoming lines, showing/hiding the right <div>).
+const LOOP_SCREENS = ['loopScan', 'loopResults', 'deviceList'];
+
+// "View All Devices": one row per address from "view all devices"
+// (Prog7000_App.c, reusing device_type[] the earlier "get all devices" scan
+// already filled in — no rescan needed). [{addr, type}], plus whether the
+// firmware's own "Device List End" has arrived yet (controls the summary
+// line: "Requesting…" vs the final count).
+let deviceListRows = [];
+let deviceListDone = false;
+
 const connectScreen = document.getElementById('connectScreen');
 const seqScreen = document.getElementById('seqScreen');
 const connectCircle = document.getElementById('connectCircle');
@@ -679,7 +724,12 @@ loopScanProgressRingEl.style.strokeDasharray = String(LOOP_RING_CIRCUMFERENCE);
 const loopResultsScreen = document.getElementById('loopResultsScreen');
 const loopResultsListEl = document.getElementById('loopResultsList');
 const loopRescanBtn = document.getElementById('loopRescanBtn');
-const loopDoneBtn = document.getElementById('loopDoneBtn');
+const loopViewAllBtn = document.getElementById('loopViewAllBtn');
+const loopReportBtn = document.getElementById('loopReportBtn');
+const deviceListScreen = document.getElementById('deviceListScreen');
+const deviceListSummaryEl = document.getElementById('deviceListSummary');
+const deviceListRowsEl = document.getElementById('deviceListRowsEl');
+const deviceListBackBtn = document.getElementById('deviceListBackBtn');
 const loopDupSection = document.getElementById('loopDupSection');
 const loopDupBannerText = document.getElementById('loopDupBannerText');
 const loopDupGrid = document.getElementById('loopDupGrid');
@@ -714,12 +764,26 @@ function render() {
   navHomeBtn.classList.toggle('active', navScreen === 'home');
   navLoopBtn.classList.toggle('active', navScreen !== 'home');
 
-  if (navScreen === 'loopScan' || navScreen === 'loopResults') {
+  if (LOOP_SCREENS.includes(navScreen)) {
     connectScreen.style.display = 'none';
     seqScreen.style.display = 'none';
     loopScanScreen.style.display = (navScreen === 'loopScan') ? 'flex' : 'none';
     loopResultsScreen.style.display = (navScreen === 'loopResults') ? 'flex' : 'none';
-    if (navScreen === 'loopScan') {
+    deviceListScreen.style.display = (navScreen === 'deviceList') ? 'flex' : 'none';
+    if (navScreen === 'deviceList') {
+      deviceListSummaryEl.textContent = deviceListDone
+        ? (deviceListRows.length > 0 ? `Total: ${deviceListRows.length} device${deviceListRows.length === 1 ? '' : 's'}` : 'No devices found — run "Scan again" first')
+        : 'Requesting…';
+      deviceListRowsEl.innerHTML = '';
+      deviceListRows.forEach(row => {
+        const div = document.createElement('div');
+        div.className = 'deviceListLine';
+        const label = DEVICE_TYPE_FULL_LABELS[row.type] || `Type ${row.type}`;
+        const iconMarkup = buildDeviceIconMarkup(row.type, 65, 34);
+        div.innerHTML = `<span class="devAddr">Addr ${row.addr}</span><span class="devType">${label}</span>${iconMarkup}`;
+        deviceListRowsEl.appendChild(div);
+      });
+    } else if (navScreen === 'loopScan') {
       loopScanAddrEl.textContent = pad3(loopScanAddr);
       const progress = Math.max(0, Math.min(1, loopScanAddr / 127));
       loopScanProgressRingEl.style.strokeDashoffset = String(LOOP_RING_CIRCUMFERENCE * (1 - progress));
@@ -773,6 +837,7 @@ function render() {
   }
   loopScanScreen.style.display = 'none';
   loopResultsScreen.style.display = 'none';
+  deviceListScreen.style.display = 'none';
 
   if (appState === 'connect' || appState === 'scanning') {
     connectScreen.style.display = 'flex';
@@ -961,6 +1026,208 @@ const LOOP_CATEGORY_RE = /^(.+?)\s{2}(\d+)\s*$/;
 // its own regex or it silently fails to match and the line is just dropped.
 const LOOP_SAME_ADDR_RE = /^Same Address\s*=\s*(\d+)/;
 
+// "view all devices" (Prog7000_App.c) reuses the device_type[] array the
+// earlier "get all devices" scan already filled in, so it needs no rescan —
+// just prints what's already known, one line per populated address:
+//   "Device List Start"
+//   "Device List Addr=5 Type=4"   (one line per populated address)
+//   "Device List End 12"          (12 = total device count)
+const LOOP_DEVICE_LIST_START_RE = /^Device List Start/;
+const LOOP_DEVICE_LIST_LINE_RE = /^Device List Addr=(\d+)\s+Type=(\d+)/;
+const LOOP_DEVICE_LIST_END_RE = /^Device List End\s+(\d+)/;
+
+// ---- Device-type icons and labels — ported as-is from
+// ble_manual_test_mobile3.html's own device list / One Device screen (same
+// artwork, same raw-type-code lookup keys). ----
+const ICON_CREAM = '#fdf6e3';
+
+function detectorIconMarkup(text, letterSpacing) {
+  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>
+    <path d="M3,3 L90,3 L90,13.5 L83.2,24 L9.8,24 L3,13.5 Z" fill="none" stroke="${ICON_CREAM}" stroke-width="2.2"/>
+    <text x="46.5" y="18.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" letter-spacing="${letterSpacing}" fill="${ICON_CREAM}">${text}</text>
+    <path d="M18,24 L75,24 L75,35 L73,38 L20,38 L18,35 Z" fill="none" stroke="${ICON_CREAM}" stroke-width="1.8"/>
+    <g fill="${ICON_CREAM}">
+      <rect x="21" y="28" width="3" height="7"/><rect x="27" y="28" width="3" height="7"/><rect x="33" y="28" width="3" height="7"/>
+      <rect x="39" y="28" width="3" height="7"/><rect x="45" y="28" width="3" height="7"/><rect x="51" y="28" width="3" height="7"/>
+      <rect x="57" y="28" width="3" height="7"/><rect x="63" y="28" width="3" height="7"/><rect x="69" y="28" width="3" height="7"/>
+    </g>
+    <path d="M58,38 L67,38 L62.5,44 Z" fill="${ICON_CREAM}"/>`;
+}
+
+function isolatorIconMarkup() {
+  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>
+    <rect x="1.5" y="1.5" width="81" height="45" rx="2" fill="none" stroke="${ICON_CREAM}" stroke-width="2.2"/>
+    <text x="42" y="19" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" letter-spacing="1" fill="${ICON_CREAM}">ISOL</text>
+    <line x1="12" y1="38" x2="27" y2="38" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="54" y1="38" x2="69" y2="38" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M27,38 Q42,25 54,38" fill="none" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linecap="round"/>`;
+}
+
+function powerSupplyIconMarkup() {
+  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>
+    <rect x="1.5" y="1.5" width="81" height="45" rx="2" fill="none" stroke="${ICON_CREAM}" stroke-width="2.2"/>
+    <text x="42" y="20" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="15" fill="${ICON_CREAM}">24V</text>
+    <line x1="15" y1="30" x2="69" y2="30" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="15" y1="37" x2="24" y2="37" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="30" y1="37" x2="39" y2="37" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="45" y1="37" x2="54" y2="37" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="60" y1="37" x2="69" y2="37" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linecap="round"/>`;
+}
+
+function scmIconMarkup() {
+  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>
+    <rect x="1.5" y="1.5" width="90" height="45" rx="2" fill="none" stroke="${ICON_CREAM}" stroke-width="2.2"/>
+    <text x="46.5" y="29" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="17" letter-spacing="1" fill="${ICON_CREAM}">SCM</text>`;
+}
+
+function switchIconMarkup() {
+  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>
+    <rect x="1.5" y="1.5" width="81" height="45" rx="2" fill="none" stroke="${ICON_CREAM}" stroke-width="2.2"/>
+    <line x1="12" y1="39" x2="33" y2="39" stroke="${ICON_CREAM}" stroke-width="2.2"/>
+    <line x1="54" y1="39" x2="72" y2="39" stroke="${ICON_CREAM}" stroke-width="2.2"/>
+    <path d="M28.5,37.5 L52.5,25.5" fill="none" stroke="${ICON_CREAM}" stroke-width="2.2"/>`;
+}
+
+// Border with a gap on one side (only corner stubs there) instead of a
+// continuous rectangle — matches _ControlOut1_AllModes / _IN_ALL_MODES,
+// where the signal arrow pokes through that gap and beyond the frame edge.
+function bracketFrameMarkup() {
+  return `<path d="M78,3 L3,3 L3,45 L78,45 M78,9 L78,3 M78,45 L78,39" fill="none" stroke="${ICON_CREAM}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+}
+
+function controlOutIconMarkup() {
+  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>
+    ${bracketFrameMarkup()}
+    <text x="36" y="29" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="15" letter-spacing="1" fill="${ICON_CREAM}">CTRL</text>
+    <path d="M66,24 L88,24 M81,17 L88,24 L81,31" fill="none" stroke="${ICON_CREAM}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+function inputModuleIconMarkup() {
+  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>
+    ${bracketFrameMarkup()}
+    <path d="M88,24 L66,24 M73,17 L66,24 L73,31" fill="none" stroke="${ICON_CREAM}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+// Renders a 31x16 real-panel bitmap (traced straight from s_device.h) as
+// rounded pixel blocks at 3x scale (93x48 canvas) — byte-for-byte faithful
+// rather than a smoothed reinterpretation (see ble_manual_test_mobile3.html).
+function pixelBlockMarkup(bits) {
+  let out = '';
+  for (let row = 0; row < 16; row++) {
+    for (let col = 0; col < 31; col++) {
+      if (bits[row * 31 + col]) {
+        out += `<rect x="${col * 3}" y="${row * 3}" width="3" height="3" rx="0.6" fill="${ICON_CREAM}"/>`;
+      }
+    }
+  }
+  return out;
+}
+
+// _Exting2 — box + short horn + 3 sound-ray marks, traced exactly.
+const EXTINGUISHER_BITS = [
+  0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,1,1,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,1,1,0,1,1,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,1,1,0,1,0,0,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,1,1,0,0,0,1,0,1,1,1,1,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,1,1,0,1,0,0,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0,1,1,0,1,1,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+];
+
+// _ExtingContr2's outer frame + small relay/lock pictogram, traced exactly
+// — with its own "CTRL" text pixels blanked out, a real <text> is drawn
+// there instead (see extingControlIconMarkup below).
+const EXTING_CONTROL_BITS = [
+  1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+  1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+  1,0,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+  1,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+  1,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+  1,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+  1,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+  1,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+  1,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+  1,0,0,0,1,0,1,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+  1,0,0,0,1,0,1,0,1,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+  1,0,0,0,1,0,1,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+  1,0,0,0,1,0,1,0,1,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+  1,0,0,0,1,1,1,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+  1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,
+  1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+];
+
+function extinguisherIconMarkup() {
+  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>${pixelBlockMarkup(EXTINGUISHER_BITS)}`;
+}
+
+function extingControlIconMarkup() {
+  return `<rect x="0" y="0" width="93" height="48" fill="#161616"/>
+    ${pixelBlockMarkup(EXTING_CONTROL_BITS)}
+    <text x="58" y="19" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" letter-spacing="1" fill="${ICON_CREAM}">CTRL</text>`;
+}
+
+const DEVICE_ICON_MARKUP = {
+  2:  detectorIconMarkup('t° FIX', 0),    // CODE_HEAT
+  4:  detectorIconMarkup('PHOTO', 0.3),   // CODE_PHOTOELECTRIC
+  5:  inputModuleIconMarkup(),            // CODE_INPUT_LINE
+  6:  switchIconMarkup(),                 // CODE_PUSH_BUTTON
+  7:  powerSupplyIconMarkup(),            // CODE_POWER_SUPLAY
+  9:  detectorIconMarkup('GAS', 0.3),     // CODE_GAS1
+  10: detectorIconMarkup('GAS', 0.3),     // CODE_GAS2
+  11: detectorIconMarkup('GAS', 0.3),     // CODE_GAS3
+  12: detectorIconMarkup('GAS', 0.3),     // CODE_GAS4
+  15: isolatorIconMarkup(),               // CODE_ISOLATOR
+  16: detectorIconMarkup('CO+t°', 0),     // CODE_CO_HEAT_A
+  19: detectorIconMarkup('P+t°', 0.3),    // CODE_PHOTO_HEAT_A
+  20: detectorIconMarkup('P+t°', 0.3),    // CODE_PHOTO_HEAT_B
+  21: detectorIconMarkup('P+t°', 0.3),    // CODE_PHOTO_HEAT_C
+  31: extingControlIconMarkup(),          // CODE_EXTING_CONTROL
+  32: scmIconMarkup(),                    // CODE_SMOKE_CONTROL_MODULE
+  84: extinguisherIconMarkup(),           // CODE_EXTINGUISHER_SP
+  85: controlOutIconMarkup(),             // CODE_SOUNDER
+};
+
+// Raw device-type byte -> label, mirrors the full classification switch in
+// Prog7000_App.c (~line 2135) — same codes as DEVICE_ICON_MARKUP above, but
+// covering every case (that map only needs the ones with real icon artwork).
+const DEVICE_TYPE_FULL_LABELS = {
+  2:  'Heat Detector',
+  4:  'Photo Detector',
+  5:  'Input Module',
+  6:  'Switch',
+  7:  'Power Supply',
+  9:  'Gas Detector',
+  10: 'Gas Detector',
+  11: 'Gas Detector',
+  12: 'Gas Detector',
+  15: 'Isolator',
+  16: 'CO & Heat Detector',
+  19: 'Photo & Heat Detector',
+  20: 'Photo & Heat Detector',
+  21: 'Photo & Heat Detector',
+  31: 'Exting. Control',
+  32: 'SCM',
+  84: 'Extinguisher',
+  85: 'Output Module',
+};
+
+// Wraps whatever DEVICE_ICON_MARKUP[type] returns in a sized <svg> — any
+// type with no artwork yet gets no icon at all (never a wrong guess).
+function buildDeviceIconMarkup(type, width, height) {
+  const inner = DEVICE_ICON_MARKUP[type];
+  if (!inner) return '';
+  return `<svg class="devIcon" viewBox="0 0 93 48" width="${width}" height="${height}">${inner}</svg>`;
+}
+
 function startLoopTest() {
   if (!characteristic) return;
   navScreen = 'loopScan';
@@ -982,6 +1249,18 @@ function startLoopTest() {
     }
   }, 50);
   sendText('get all devices');
+}
+
+// "View All Devices" — no rescan needed, the firmware already has
+// device_type[] from the "get all devices" scan this results screen came
+// from; "view all devices" just prints it back out address by address.
+function openDeviceList() {
+  if (!characteristic) return;
+  navScreen = 'deviceList';
+  deviceListRows = [];
+  deviceListDone = false;
+  render();
+  sendText('view all devices');
 }
 
 function exitLoopTest() {
@@ -1027,13 +1306,73 @@ function handleLoopTestLine(text) {
     return;
   }
 
-  // Still scanning: snap the displayed address to a real device the moment
-  // one answers, instead of relying only on the client-side pace estimate.
+  if (navScreen === 'deviceList') {
+    if (LOOP_DEVICE_LIST_START_RE.test(trimmed)) {
+      deviceListRows = [];
+      deviceListDone = false;
+      render();
+      return;
+    }
+    const lineMatch = LOOP_DEVICE_LIST_LINE_RE.exec(trimmed);
+    if (lineMatch) {
+      deviceListRows.push({ addr: parseInt(lineMatch[1], 10), type: parseInt(lineMatch[2], 10) });
+      render();
+      return;
+    }
+    const endMatch = LOOP_DEVICE_LIST_END_RE.exec(trimmed);
+    if (endMatch) {
+      deviceListDone = true;
+      render();
+    }
+    return;
+  }
+
+  // Still scanning (navScreen === 'loopScan'): snap the displayed address to
+  // a real device the moment one answers, instead of relying only on the
+  // client-side pace estimate.
   const dm = ONE_DEVICE_RE.exec(trimmed);
   if (dm) {
     loopScanAddr = parseInt(dm[1], 10);
     render();
   }
+}
+
+// Builds a plain-text snapshot of the current Loop diagnostics screen and
+// has the browser save it as a .txt file — pure client-side, from data
+// already collected on screen, no new protocol involved.
+function generateLoopSummaryReport() {
+  const total = (loopTotalFound === null) ? 0 : loopTotalFound;
+  const free = MAX_DEVICE_ADDR - total;
+  const lines = [];
+  lines.push('Loop Diagnostics Report');
+  lines.push(`Generated: ${new Date().toLocaleString()}`);
+  lines.push('');
+  lines.push(`Total devices: ${total}`);
+  lines.push(`Free addresses: ${free}`);
+  lines.push('');
+  if (loopDuplicateAddrs.length > 0) {
+    lines.push(`Duplicate addresses (${loopDuplicateAddrs.length}):`);
+    loopDuplicateAddrs.forEach(addr => lines.push(`  - ${pad3(addr)}`));
+  } else {
+    lines.push('Duplicate addresses: none');
+  }
+  lines.push('');
+  lines.push('By category:');
+  if (loopResults.length > 0) {
+    loopResults.forEach(r => lines.push(`  ${r.label}: ${r.count}`));
+  } else {
+    lines.push('  (none)');
+  }
+
+  const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `loop-summary-report-${Date.now()}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 // ---- BLE plumbing (same approach as ble_manual_test_mobile3.html) ----
@@ -1070,7 +1409,7 @@ function handleNotification(bytes) {
     return;
   }
   log(text.trim());
-  if (navScreen === 'loopScan' || navScreen === 'loopResults') {
+  if (LOOP_SCREENS.includes(navScreen)) {
     handleLoopTestLine(text);
   } else {
     handleDeviceLine(text);
@@ -1347,8 +1686,15 @@ loopCancelBtn.addEventListener('click', () => {
 loopRescanBtn.addEventListener('click', () => {
   startLoopTest();
 });
-loopDoneBtn.addEventListener('click', () => {
-  exitLoopTest();
+loopViewAllBtn.addEventListener('click', () => {
+  openDeviceList();
+});
+loopReportBtn.addEventListener('click', () => {
+  generateLoopSummaryReport();
+});
+deviceListBackBtn.addEventListener('click', () => {
+  navScreen = 'loopResults';
+  render();
 });
 
 // Tapping a duplicate-address card toggles that device's LED, optimistically
