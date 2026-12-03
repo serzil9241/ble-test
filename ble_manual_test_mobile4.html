@@ -584,8 +584,17 @@ const TR_COM_RE = /tr_com\s*=\s*(\d+)/;
 // away — called after a new device is first seen, after switching into
 // Sequential mode with a device already present, and after the technician
 // edits Target Address while a device is already present. No-op otherwise.
-function maybeAutoWriteSequential() {
-  if (mode === 'sequential' && appState === 'detected') {
+function maybeAutoWriteSequential(opts) {
+  // allowProgrammed: also fire while a device is sitting there already
+  // programmed (checkmark shown) — used only by an explicit user edit of
+  // Target Address (the technician correcting an address on purpose).
+  // The reactive call from handleDeviceLine never passes this: it must stay
+  // limited to a freshly detected (not-yet-written) device, or the same
+  // device's periodic repeat notifications while already programmed would
+  // re-trigger the write every ~500ms forever.
+  const allowProgrammed = !!(opts && opts.allowProgrammed);
+  const devicePresent = (appState === 'detected') || (allowProgrammed && appState === 'programmed');
+  if (mode === 'sequential' && devicePresent) {
     writingTarget = targetAddress;
     appState = 'writing';
     render();
@@ -895,7 +904,9 @@ targetValue.addEventListener('click', async () => {
   if (appState === 'writing') return; // a write may have started while the modal was open
   targetAddress = Math.min(parseInt(trimmed, 10), MAX_DEVICE_ADDR);
   render();
-  maybeAutoWriteSequential(); // Sequential: write the new address immediately if a device is already there
+  // Sequential: write the new address immediately if a device is already
+  // there — including one already programmed (correcting it on purpose).
+  maybeAutoWriteSequential({ allowProgrammed: true });
 });
 
 // "Program address":
