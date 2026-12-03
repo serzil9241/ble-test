@@ -1070,7 +1070,14 @@ function detectorBackgroundMarkup(bg) {
 
 function detectorIconMarkup(text, letterSpacing, ledOn) {
   const p = iconPalette(ledOn);
+  // The outline strokes run exactly on the background silhouette's own
+  // edge, so half of each stroke's width used to fall outside the fill
+  // (onto the page, not the badge) and all but vanished there. These
+  // wider bg-colored passes underneath give the real stroke a solid badge
+  // to sit on all the way around, same as the page's own background.
   return `${detectorBackgroundMarkup(p.bg)}
+    <path d="M3,3 L90,3 L90,13.5 L83.2,24 L9.8,24 L3,13.5 Z" fill="none" stroke="${p.bg}" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M18,24 L75,24 L75,35 L73,38 L20,38 L18,35 Z" fill="none" stroke="${p.bg}" stroke-width="6" stroke-linejoin="round"/>
     <path d="M3,3 L90,3 L90,13.5 L83.2,24 L9.8,24 L3,13.5 Z" fill="none" stroke="${p.fg}" stroke-width="2.2"/>
     <text x="46.5" y="18.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" letter-spacing="${letterSpacing}" fill="${p.fg}">${text}</text>
     <path d="M18,24 L75,24 L75,35 L73,38 L20,38 L18,35 Z" fill="none" stroke="${p.fg}" stroke-width="1.8"/>
