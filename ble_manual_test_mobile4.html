@@ -27,8 +27,13 @@
   #app {
     max-width: 430px;
     margin: 0 auto;
-    min-height: 100dvh;
-    min-height: 100vh;
+    /* A real height (not min-height) is required here: flex:1 children
+       only get clipped/scrollable (see #seqScreen's overflow-y: auto)
+       when this container has an actual height to divide up — with only
+       min-height, the browser just grows #app to fit all content instead,
+       and the bottom nav gets pushed below the screen on a short viewport. */
+    height: 100dvh;
+    height: 100vh;
     background: #fff;
     display: flex;
     flex-direction: column;
@@ -37,6 +42,7 @@
   /* ---- Header ---- */
   header {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: space-between;
     padding: 10px 14px;
@@ -76,6 +82,7 @@
   /* ---- "done this session" badge ---- */
   #doneBadge {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
     gap: 6px;
