@@ -269,6 +269,17 @@
     cursor: pointer;
   }
   #programBtn:disabled { background: #c7cdd8; cursor: default; }
+  #programBtn .spinner {
+    display: inline-block;
+    width: 15px; height: 15px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    margin-right: 8px;
+    vertical-align: -3px;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
   #programSub { font-size: 13px; color: var(--grey-text); margin-top: 4px; text-align: center; }
 
   /* -- bottom nav -- */
@@ -444,6 +455,12 @@ let lastChAddr = null;      // last address actually sent via "ch addr" in Custo
 // — sending "get device" too early races the pending address change and
 // usually cancels it before the firmware applies it).
 let pendingCustomAddr = null;
+// Custom mode's own cosmetic status for the center icon / Program button:
+// 'idle' (pulse icon, "Program address"), 'writing' (spinner, "Writing..."),
+// 'success' (green check — device confirmed the address). Separate from
+// pendingCustomAddr/appState since, unlike Sequential mode, Custom mode
+// never blocks the button while this is anything but 'idle'.
+let customPhase = 'idle';
 
 const connectScreen = document.getElementById('connectScreen');
 const seqScreen = document.getElementById('seqScreen');
@@ -502,8 +519,9 @@ function render() {
   valueTile.textContent = (appState === 'waiting') ? '--' : (lastValue === null ? '--' : lastValue);
   addrTile.textContent = (appState === 'waiting') ? '---' : pad3(lastAddr === null ? 0 : lastAddr);
 
-  centerIconWrap.className = (appState === 'programmed') ? 'success' : '';
-  centerIconWrap.innerHTML = (appState === 'programmed')
+  const showSuccess = (mode === 'custom') ? (customPhase === 'success') : (appState === 'programmed');
+  centerIconWrap.className = showSuccess ? 'success' : '';
+  centerIconWrap.innerHTML = showSuccess
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12l5 5 11-11"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h4l2 7 4-14 2 7h8"/></svg>';
 
@@ -537,13 +555,14 @@ function render() {
     : (appState === 'programmed') ? 'auto-advanced · button locked'
     : 'read-only in Sequential';
 
+  const isWriting = (mode === 'custom') ? (customPhase === 'writing') : (appState === 'writing');
+  programBtn.innerHTML = isWriting ? '<span class="spinner"></span>Writing...' : 'Program address';
+
   if (mode === 'custom') {
     programBtn.disabled = !connected;
-    programBtn.textContent = 'Program address';
     programSub.textContent = (lastChAddr === null) ? '' : `Last sent: ch addr${lastChAddr}`;
   } else {
     programBtn.disabled = (appState !== 'detected');
-    programBtn.textContent = (appState === 'writing') ? 'Writing...' : 'Program address';
     programSub.textContent = (appState === 'programmed') ? 'Remove programmed device · insert next' : '';
   }
 }
@@ -583,6 +602,7 @@ function handleDeviceLine(text) {
       // "ch addr" and usually cancels it before the firmware applies it).
       if (mode === 'custom' && pendingCustomAddr !== null && addr === pendingCustomAddr) {
         pendingCustomAddr = null;
+        customPhase = 'success';
         sendText('get device');
       }
     }
@@ -602,12 +622,18 @@ function handleDeviceLine(text) {
         targetAddress++;
       }
       sendText('get device');
-    } else if (mode === 'custom' && pendingCustomAddr !== null) {
-      // Device disappeared before confirming the new address (unclipped
-      // too fast, or the change silently failed) — re-arm anyway so the
-      // next device isn't missed.
-      pendingCustomAddr = null;
-      sendText('get device');
+    } else if (mode === 'custom') {
+      if (pendingCustomAddr !== null) {
+        // Device disappeared before confirming the new address (unclipped
+        // too fast, or the change silently failed) — re-arm anyway so the
+        // next device isn't missed.
+        pendingCustomAddr = null;
+        sendText('get device');
+      }
+      // Nobody answering any more — whether that's the one just
+      // successfully programmed (now removed) or a write that never
+      // confirmed, the center icon goes back to idle either way.
+      customPhase = 'idle';
     }
     if (appState !== 'writing') {
       appState = 'waiting';
@@ -724,6 +750,7 @@ async function connect() {
     targetAddress = 1;
     lastChAddr = null;
     pendingCustomAddr = null;
+    customPhase = 'idle';
     doneCount = 0;
     lastAddr = null;
     lastValue = null;
@@ -858,6 +885,7 @@ programBtn.addEventListener('click', () => {
     const n = targetAddress;
     lastChAddr = n;
     pendingCustomAddr = n;
+    customPhase = 'writing';
     targetAddress = Math.min(n + 1, MAX_DEVICE_ADDR);
     doneCount++;
     render();
@@ -882,11 +910,13 @@ programBtn.addEventListener('click', () => {
 modeCustomBtn.addEventListener('click', () => {
   if (appState === 'writing') return;
   mode = 'custom';
+  customPhase = 'idle';
   render();
 });
 modeSeqBtn.addEventListener('click', () => {
   if (appState === 'writing') return;
   mode = 'sequential';
+  customPhase = 'idle';
   render();
 });
 
