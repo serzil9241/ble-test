@@ -535,7 +535,7 @@
 <body>
 <div id="app">
   <header>
-    <button id="backBtn" title="Disconnect / reset">
+    <button id="backBtn" title="Back">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
     </button>
     <div id="logoBadge">TELEFIRE</div>
@@ -912,6 +912,7 @@ function render() {
 
   navHomeBtn.classList.toggle('active', navScreen === 'home');
   navLoopBtn.classList.toggle('active', navScreen !== 'home');
+  backBtn.title = (navScreen === 'home') ? 'Disconnect / reset' : 'Back';
 
   if (LOOP_SCREENS.includes(navScreen)) {
     connectScreen.style.display = 'none';
@@ -1875,11 +1876,38 @@ function disconnect() {
   }
 }
 
+// Header arrow: goes back one screen within Loop test, same target each
+// screen's own "Back"/"Cancel" button already uses. Only on the top-level
+// Home screen, where there's nowhere left to go back to, it still disconnects.
+function goBack() {
+  if (navScreen === 'runAll') {
+    sendText('stop');
+    navScreen = 'loopResults';
+    render();
+    return;
+  }
+  if (navScreen === 'deviceList') {
+    navScreen = 'loopResults';
+    render();
+    return;
+  }
+  if (navScreen === 'loopScan') {
+    sendText('stop');
+    exitLoopTest();
+    return;
+  }
+  if (navScreen === 'loopResults') {
+    exitLoopTest();
+    return;
+  }
+  disconnect();
+}
+
 // ---- UI wiring ----
 connectCircle.addEventListener('click', () => {
   if (appState === 'connect') connect();
 });
-backBtn.addEventListener('click', disconnect);
+backBtn.addEventListener('click', goBack);
 
 logToggleBtn.addEventListener('click', () => {
   const nowOpen = logBox.classList.toggle('open');
