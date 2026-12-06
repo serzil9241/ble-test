@@ -427,7 +427,36 @@
   }
   #runAllTitle { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
   #runAllSubtitle { font-size: 13px; color: var(--grey-text); margin-bottom: 10px; }
-  #runAllAddrLine, #runAllTransmitLine, #runAllRecErrorLine {
+
+  /* Same radial progress ring as #loopScanCircle (barograph gauge) — own ids
+     since both screens can exist in the DOM at once, same visual style. */
+  #runAllCircle {
+    width: 220px; height: 220px;
+    position: relative;
+    margin: 4px auto 18px;
+  }
+  #runAllRingSvg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    transform: rotate(-90deg); /* so progress starts at 12 o'clock */
+  }
+  #runAllOuterRing { fill: none; stroke: var(--grey-border); stroke-width: 1; }
+  #runAllTrackRing { fill: none; stroke: var(--grey-border); stroke-width: 8; }
+  #runAllProgressRing {
+    fill: none; stroke: var(--blue); stroke-width: 8; stroke-linecap: round;
+  }
+  #runAllInner {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 168px; height: 168px;
+    border-radius: 50%;
+    background: #eef2fb;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 4px;
+  }
+  #runAllAddrBig { font-size: 44px; font-weight: 700; color: var(--blue); }
+  #runAllAddrLabel { font-size: 13px; letter-spacing: 1px; color: var(--blue); text-transform: uppercase; font-weight: 600; }
+
+  #runAllTransmitLine, #runAllRecErrorLine {
     font-size: 16px; padding: 7px 2px; border-bottom: 1px solid var(--grey-border);
   }
   #runAllResultsList { width: 100%; margin-top: 4px; }
@@ -625,7 +654,17 @@
     <div id="runAllScreen">
       <div id="runAllTitle">Run All Devices</div>
       <div id="runAllSubtitle">Re-polling every found device continuously…</div>
-      <div id="runAllAddrLine" style="display:none">Address = —</div>
+      <div id="runAllCircle">
+        <svg id="runAllRingSvg" viewBox="0 0 220 220">
+          <circle id="runAllOuterRing" cx="110" cy="110" r="108"/>
+          <circle id="runAllTrackRing" cx="110" cy="110" r="95"/>
+          <circle id="runAllProgressRing" cx="110" cy="110" r="95"/>
+        </svg>
+        <div id="runAllInner">
+          <div id="runAllAddrLabel">Address</div>
+          <div id="runAllAddrBig">000</div>
+        </div>
+      </div>
       <div id="runAllTransmitLine" style="display:none">Total transmit = —</div>
       <div id="runAllRecErrorLine" style="display:none">receive error = —</div>
       <div id="runAllResultsList" style="display:none"></div>
@@ -804,13 +843,15 @@ const deviceListRowsEl = document.getElementById('deviceListRowsEl');
 const deviceListBackBtn = document.getElementById('deviceListBackBtn');
 const loopRunAllBtn = document.getElementById('loopRunAllBtn');
 const runAllScreen = document.getElementById('runAllScreen');
-const runAllAddrLineEl = document.getElementById('runAllAddrLine');
+const runAllAddrBigEl = document.getElementById('runAllAddrBig');
+const runAllProgressRingEl = document.getElementById('runAllProgressRing');
 const runAllTransmitLineEl = document.getElementById('runAllTransmitLine');
 const runAllRecErrorLineEl = document.getElementById('runAllRecErrorLine');
 const runAllResultsListEl = document.getElementById('runAllResultsList');
 const runAllStopBtn = document.getElementById('runAllStopBtn');
 const runAllContinueBtn = document.getElementById('runAllContinueBtn');
 const runAllBackBtn = document.getElementById('runAllBackBtn');
+runAllProgressRingEl.style.strokeDasharray = String(LOOP_RING_CIRCUMFERENCE);
 const loopDupSection = document.getElementById('loopDupSection');
 const loopDupBannerText = document.getElementById('loopDupBannerText');
 const loopDupGrid = document.getElementById('loopDupGrid');
@@ -853,8 +894,9 @@ function render() {
     deviceListScreen.style.display = (navScreen === 'deviceList') ? 'flex' : 'none';
     runAllScreen.style.display = (navScreen === 'runAll') ? 'flex' : 'none';
     if (navScreen === 'runAll') {
-      runAllAddrLineEl.textContent = (runAllAddr === null) ? 'Address = —' : `Address = ${runAllAddr}`;
-      runAllAddrLineEl.style.display = (runAllAddr === null) ? 'none' : '';
+      runAllAddrBigEl.textContent = pad3(runAllAddr === null ? 0 : runAllAddr);
+      const runAllProgress = Math.max(0, Math.min(1, (runAllAddr === null ? 0 : runAllAddr) / 127));
+      runAllProgressRingEl.style.strokeDashoffset = String(LOOP_RING_CIRCUMFERENCE * (1 - runAllProgress));
       runAllTransmitLineEl.textContent = (runAllTransmit === null) ? 'Total transmit = —' : `Total transmit = ${runAllTransmit}`;
       runAllTransmitLineEl.style.display = (runAllTransmit === null) ? 'none' : '';
       runAllRecErrorLineEl.textContent = (runAllRecErrorTotal === null)
