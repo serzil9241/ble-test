@@ -65,7 +65,7 @@
     color: #c0392b;
     font-size: 21px;
   }
-  #headerIcons { display: flex; gap: 8px; }
+  #headerIcons { display: flex; gap: 8px; position: relative; }
   .iconBtn {
     width: 34px; height: 34px;
     border-radius: 8px;
@@ -76,8 +76,28 @@
   .iconBtn svg { width: 18px; height: 18px; }
   #bleIconBtn.connected { color: var(--blue); border-color: var(--blue); }
   #bleIconBtn.disconnected { color: var(--grey-text); }
-  #logToggleBtn { color: #1a1d24; cursor: pointer; }
-  #logToggleBtn.active { color: var(--blue); border-color: var(--blue); background: #eef2fb; }
+  #settingsBtn { color: #1a1d24; cursor: pointer; }
+  #settingsBtn.active { color: var(--blue); border-color: var(--blue); background: #eef2fb; }
+
+  /* ---- Settings dropdown (opened from the person icon) ---- */
+  #settingsMenu {
+    display: none;
+    position: absolute; top: calc(100% + 6px); right: 0;
+    min-width: 170px;
+    background: #fff; border: 1px solid var(--grey-border); border-radius: 10px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.14);
+    padding: 4px;
+    z-index: 50;
+  }
+  #settingsMenu.open { display: block; }
+  .settingsMenuItem {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 10px 10px; border-radius: 8px;
+    border: none; background: none; cursor: pointer;
+    font-size: 15px; font-family: inherit; color: #1a1d24;
+  }
+  .settingsMenuItem:active { background: var(--grey-bg); }
+  .settingsMenuItem .on { color: var(--blue); font-weight: 600; }
 
   /* ---- "done this session" badge ---- */
   #doneBadge {
@@ -541,14 +561,17 @@
     </button>
     <div id="logoBadge">TELEFIRE</div>
     <div id="headerIcons">
-      <button type="button" class="iconBtn" id="logToggleBtn" title="Show/hide log">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-      </button>
       <div class="iconBtn disconnected" id="bleIconBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg>
       </div>
-      <div class="iconBtn">
+      <button type="button" class="iconBtn" id="settingsBtn" title="Settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+      </button>
+      <div id="settingsMenu">
+        <button type="button" id="settingsLogToggle" class="settingsMenuItem">
+          <span>Log</span>
+          <span id="settingsLogState">Off</span>
+        </button>
       </div>
     </div>
   </header>
@@ -838,7 +861,10 @@ const scanRing = document.getElementById('scanRing');
 const connectTitle = document.getElementById('connectTitle');
 const connectSub = document.getElementById('connectSub');
 const bleIconBtn = document.getElementById('bleIconBtn');
-const logToggleBtn = document.getElementById('logToggleBtn');
+const settingsBtn = document.getElementById('settingsBtn');
+const settingsMenu = document.getElementById('settingsMenu');
+const settingsLogToggle = document.getElementById('settingsLogToggle');
+const settingsLogStateEl = document.getElementById('settingsLogState');
 const valueTile = document.getElementById('valueTile');
 const addrTile = document.getElementById('addrTile');
 const centerIconWrap = document.getElementById('centerIconWrap');
@@ -1913,9 +1939,22 @@ connectCircle.addEventListener('click', () => {
 });
 backBtn.addEventListener('click', goBack);
 
-logToggleBtn.addEventListener('click', () => {
+// Settings menu — opened from the person icon. Starts with one item (Log
+// on/off); more settings can be added as more .settingsMenuItem rows.
+settingsBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  settingsMenu.classList.toggle('open');
+});
+document.addEventListener('click', (e) => {
+  if (!settingsMenu.classList.contains('open')) return;
+  if (settingsMenu.contains(e.target) || e.target === settingsBtn) return;
+  settingsMenu.classList.remove('open');
+});
+settingsLogToggle.addEventListener('click', () => {
   const nowOpen = logBox.classList.toggle('open');
-  logToggleBtn.classList.toggle('active', nowOpen);
+  settingsBtn.classList.toggle('active', nowOpen);
+  settingsLogStateEl.textContent = nowOpen ? 'On' : 'Off';
+  settingsLogStateEl.classList.toggle('on', nowOpen);
 });
 
 // ---- Address entry modal (same UX as ble_manual_test_mobile3.html's
