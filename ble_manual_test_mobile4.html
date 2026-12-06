@@ -638,10 +638,30 @@ const CHAR_UUID    = "0000fff1-0000-1000-8000-00805f9b34fb";
 const KEEPALIVE_TEXT = "Hello prog7000";
 const KEEPALIVE_INTERVAL_MS = 3000;
 
-let device = null, server = null, characteristic = null;
+// ---- Auth (FFF2, ble_auth.c) — ported from ble_manual_test_mobile3.html.
+// Firmware now requires this handshake before it will act on ANY command
+// sent on FFF1 (the auth bypass for BLE_TYPE_ATTR_1 was removed from
+// ble.c); without it every command in this file would be silently dropped.
+const AUTH_CHAR_UUID = "0000fff2-0000-1000-8000-00805f9b34fb";
+// Shared key MUST match ble_auth_shared_key in ble_auth.c exactly.
+const AUTH_SHARED_KEY = new Uint8Array([
+  0x4D, 0x79, 0x53, 0x65, 0x63, 0x72, 0x65, 0x74,
+  0x4B, 0x65, 0x79, 0x31, 0x32, 0x33, 0x34, 0x35,
+  0xA1, 0xB2, 0xC3, 0xD4, 0xE5, 0xF6, 0x07, 0x18,
+  0x29, 0x3A, 0x4B, 0x5C, 0x6D, 0x7E, 0x8F, 0x90
+]);
+const AUTH_CMD_REQ       = 0xA0;
+const AUTH_CMD_CHALLENGE = 0xA1;
+const AUTH_CMD_RESPONSE  = 0xA2;
+const AUTH_CMD_OK        = 0xA3;
+const AUTH_CMD_FAIL      = 0xA4;
+const AUTH_REPLY_TIMEOUT_MS = 5000;
+
+let device = null, server = null, characteristic = null, authCharacteristic = null;
 let writeChain = Promise.resolve();
 let keepaliveTimer = null;
 let wakeLock = null;
+let authNotifyResolve = null, authNotifyTimer = null;
 
 // ---- App state ----
 // 'connect' -> 'scanning' -> 'waiting' -> 'detected' -> 'writing' -> 'programmed' -> back to 'waiting'/'detected'
@@ -1462,12 +1482,16 @@ function handleNotification(bytes) {
   }
 }
 
-function queueGattWrite(payload) {
+function queueGattWrite(payload, targetChar) {
+  let char = characteristic;
+  if (targetChar) {
+    char = targetChar;
+  }
   const result = writeChain.then(() => {
-    if (characteristic.writeValueWithoutResponse) {
-      return characteristic.writeValueWithoutResponse(payload);
+    if (char.writeValueWithoutResponse) {
+      return char.writeValueWithoutResponse(payload);
     }
-    return characteristic.writeValue(payload);
+    return char.writeValue(payload);
   });
   writeChain = result.catch(() => {});
   return result;
@@ -1481,6 +1505,65 @@ async function sendText(text) {
     log(`Write failed: ${err}`);
     onDisconnected();
   }
+}
+
+// ---- Auth (FFF2, ble_auth.c) — HMAC-SHA256 challenge-response, same
+// hex-ASCII wire encoding as FFF1 (ble.c routes BLE_TYPE_ATTR_2 through the
+// same convert_ascii_to_hex() as ATTR_1). Ported from
+// ble_manual_test_mobile3.html; run once, right after connecting, before
+// any FFF1 command — the firmware now silently drops FFF1 commands from an
+// unauthenticated client.
+function writeHexEncodedToCharacteristic(char, bytes) {
+  let hex = '';
+  for (const b of bytes) hex += b.toString(16).padStart(2, '0');
+  const payload = new TextEncoder().encode(hex.toUpperCase());
+  return queueGattWrite(payload, char);
+}
+
+function handleAuthNotification(bytes) {
+  if (!authNotifyResolve) return; // unexpected/stray — ignore
+  clearTimeout(authNotifyTimer);
+  const resolve = authNotifyResolve;
+  authNotifyResolve = null;
+  const asciiStr = Array.from(bytes).map(b => String.fromCharCode(b)).join('').trim();
+  resolve(isHexString(asciiStr) ? hexToBytes(asciiStr) : new Uint8Array(0));
+}
+
+function waitForAuthReply() {
+  return new Promise((resolve, reject) => {
+    authNotifyResolve = resolve;
+    authNotifyTimer = setTimeout(() => {
+      authNotifyResolve = null;
+      reject(new Error('timed out waiting for device reply on FFF2'));
+    }, AUTH_REPLY_TIMEOUT_MS);
+  });
+}
+
+async function authenticate() {
+  if (!authCharacteristic) throw new Error('not connected');
+
+  const challengeWait = waitForAuthReply();
+  await writeHexEncodedToCharacteristic(authCharacteristic, new Uint8Array([AUTH_CMD_REQ]));
+  const challengeFrame = await challengeWait;
+
+  if (challengeFrame.length < 17 || challengeFrame[0] !== AUTH_CMD_CHALLENGE) {
+    throw new Error(`unexpected auth reply (expected 0xA1 + 16 bytes, got ${challengeFrame.length} bytes starting 0x${(challengeFrame[0] || 0).toString(16)})`);
+  }
+  const challenge = challengeFrame.slice(1, 17);
+
+  const hmacKey = await crypto.subtle.importKey(
+    'raw', AUTH_SHARED_KEY, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const hmac = new Uint8Array(await crypto.subtle.sign('HMAC', hmacKey, challenge));
+
+  const responseFrame = new Uint8Array(1 + hmac.length);
+  responseFrame[0] = AUTH_CMD_RESPONSE;
+  responseFrame.set(hmac, 1);
+
+  const okWait = waitForAuthReply();
+  await writeHexEncodedToCharacteristic(authCharacteristic, responseFrame);
+  const resultFrame = await okWait;
+
+  return resultFrame.length > 0 && resultFrame[0] === AUTH_CMD_OK;
 }
 
 async function acquireWakeLock() {
@@ -1525,6 +1608,19 @@ async function connect() {
       handleNotification(new Uint8Array(event.target.value.buffer));
     });
 
+    authCharacteristic = await service.getCharacteristic(AUTH_CHAR_UUID);
+    await authCharacteristic.startNotifications();
+    authCharacteristic.addEventListener('characteristicvaluechanged', (event) => {
+      handleAuthNotification(new Uint8Array(event.target.value.buffer));
+    });
+
+    log('Authenticating...');
+    const authOk = await authenticate();
+    if (!authOk) {
+      throw new Error('authentication rejected by device');
+    }
+    log('Authenticated.');
+
     startKeepalive();
     acquireWakeLock();
 
@@ -1544,6 +1640,10 @@ async function connect() {
     log(`Connect failed: ${err}`);
     appState = 'connect';
     characteristic = null;
+    authCharacteristic = null;
+    if (device && device.gatt.connected) {
+      device.gatt.disconnect();
+    }
     render();
   }
 }
@@ -1552,6 +1652,7 @@ function onDisconnected() {
   stopKeepalive();
   releaseWakeLock();
   characteristic = null;
+  authCharacteristic = null;
   server = null;
   appState = 'connect';
   clearInterval(loopScanTimer);
