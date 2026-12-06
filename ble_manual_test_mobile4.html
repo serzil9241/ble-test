@@ -385,12 +385,13 @@
     font-size: 16px;
   }
   .loopResultRow .count { font-weight: 700; }
-  #loopRescanBtn, #loopViewAllBtn, #loopReportBtn {
+  #loopRescanBtn, #loopViewAllBtn, #loopRunAllBtn, #loopReportBtn {
     width: 100%; margin-top: 10px; border: none; border-radius: 10px;
     padding: 12px 0; font-size: 17px; font-weight: 600; cursor: pointer;
   }
   #loopRescanBtn { background: #fff; border: 1px solid var(--grey-border); color: #1a1d24; }
   #loopViewAllBtn { background: var(--blue); color: #fff; }
+  #loopRunAllBtn { background: #fff; border: 1px solid var(--grey-border); color: #1a1d24; }
   #loopReportBtn { background: #fff; border: 1px solid var(--grey-border); color: #1a1d24; margin-bottom: 10px; }
 
   /* -- Loop test: device list screen (per-address, with icon) — same
@@ -415,6 +416,28 @@
     padding: 12px 0; font-size: 17px; font-weight: 600; cursor: pointer;
     background: #fff; border: 1px solid var(--grey-border); color: #1a1d24;
   }
+
+  /* -- Loop test: Run All Devices — continuous re-poll of every address the
+     last "get all devices" scan found, counting transmit/receive errors,
+     until Stop. Same purpose as ble_manual_test_mobile3.html's "Run All
+     Devices" + Stop/Continue buttons. -- */
+  #runAllScreen {
+    display: none; flex: 1; width: 100%; min-height: 0;
+    flex-direction: column; overflow-y: auto; padding: 10px 14px 14px 0;
+  }
+  #runAllTitle { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  #runAllSubtitle { font-size: 13px; color: var(--grey-text); margin-bottom: 10px; }
+  #runAllAddrLine, #runAllTransmitLine, #runAllRecErrorLine {
+    font-size: 16px; padding: 7px 2px; border-bottom: 1px solid var(--grey-border);
+  }
+  #runAllResultsList { width: 100%; margin-top: 4px; }
+  #runAllStopBtn, #runAllContinueBtn, #runAllBackBtn {
+    width: 100%; margin-top: 10px; border: none; border-radius: 10px;
+    padding: 12px 0; font-size: 17px; font-weight: 600; cursor: pointer;
+  }
+  #runAllStopBtn { background: var(--red); color: #fff; }
+  #runAllContinueBtn { background: var(--blue); color: #fff; }
+  #runAllBackBtn { background: #fff; border: 1px solid var(--grey-border); color: #1a1d24; margin-bottom: 10px; }
 
   /* -- bottom nav -- */
   nav {
@@ -581,6 +604,7 @@
 
       <button type="button" id="loopRescanBtn">Scan again</button>
       <button type="button" id="loopViewAllBtn">View All Devices</button>
+      <button type="button" id="loopRunAllBtn">Run All Devices</button>
       <button type="button" id="loopReportBtn">Generate Loop Summary Report</button>
     </div>
 
@@ -592,6 +616,22 @@
       <div id="deviceListSummary">Requesting…</div>
       <div id="deviceListRowsEl"></div>
       <button type="button" id="deviceListBackBtn">Back to summary</button>
+    </div>
+
+    <!-- Loop test: Run All Devices — continuous re-poll of every address the
+         last "get all devices" scan found, counting transmit/receive errors,
+         same purpose as ble_manual_test_mobile3.html's "Run All Devices" +
+         Stop/Continue, until stopped. -->
+    <div id="runAllScreen">
+      <div id="runAllTitle">Run All Devices</div>
+      <div id="runAllSubtitle">Re-polling every found device continuously…</div>
+      <div id="runAllAddrLine" style="display:none">Address = —</div>
+      <div id="runAllTransmitLine" style="display:none">Total transmit = —</div>
+      <div id="runAllRecErrorLine" style="display:none">receive error = —</div>
+      <div id="runAllResultsList" style="display:none"></div>
+      <button type="button" id="runAllStopBtn">Stop</button>
+      <button type="button" id="runAllContinueBtn" style="display:none">Continue</button>
+      <button type="button" id="runAllBackBtn">Back to summary</button>
     </div>
   </main>
 
@@ -701,7 +741,17 @@ let loopLedState = new Map();
 
 // All loop-test screens — used wherever "is this one of the loop screens"
 // needs checking (routing incoming lines, showing/hiding the right <div>).
-const LOOP_SCREENS = ['loopScan', 'loopResults', 'deviceList'];
+const LOOP_SCREENS = ['loopScan', 'loopResults', 'deviceList', 'runAll'];
+
+// "Run All Devices" — continuous re-poll of every address the last
+// "get all devices" scan found, counting transmit/receive errors, until
+// Stop (Prog7000_App.c, WORK_STATE_RUN_ALL_DEVICES) — same purpose as
+// ble_manual_test_mobile3.html's "Run All Devices" + Stop/Continue.
+let runAllAddr = null;          // last "One Device Addr=..." address seen
+let runAllTransmit = null;      // last "Total transmit = N" seen
+let runAllRecErrorTotal = null; // last "... receive error = N" seen (running or final)
+let runAllPerAddrErrors = [];   // [{addr, count}] — filled only after Stop
+let runAllStopped = false;      // false while live-polling, true once Stop was tapped
 
 // "View All Devices": one row per address from "view all devices"
 // (Prog7000_App.c, reusing device_type[] the earlier "get all devices" scan
@@ -752,6 +802,15 @@ const deviceListScreen = document.getElementById('deviceListScreen');
 const deviceListSummaryEl = document.getElementById('deviceListSummary');
 const deviceListRowsEl = document.getElementById('deviceListRowsEl');
 const deviceListBackBtn = document.getElementById('deviceListBackBtn');
+const loopRunAllBtn = document.getElementById('loopRunAllBtn');
+const runAllScreen = document.getElementById('runAllScreen');
+const runAllAddrLineEl = document.getElementById('runAllAddrLine');
+const runAllTransmitLineEl = document.getElementById('runAllTransmitLine');
+const runAllRecErrorLineEl = document.getElementById('runAllRecErrorLine');
+const runAllResultsListEl = document.getElementById('runAllResultsList');
+const runAllStopBtn = document.getElementById('runAllStopBtn');
+const runAllContinueBtn = document.getElementById('runAllContinueBtn');
+const runAllBackBtn = document.getElementById('runAllBackBtn');
 const loopDupSection = document.getElementById('loopDupSection');
 const loopDupBannerText = document.getElementById('loopDupBannerText');
 const loopDupGrid = document.getElementById('loopDupGrid');
@@ -792,7 +851,34 @@ function render() {
     loopScanScreen.style.display = (navScreen === 'loopScan') ? 'flex' : 'none';
     loopResultsScreen.style.display = (navScreen === 'loopResults') ? 'flex' : 'none';
     deviceListScreen.style.display = (navScreen === 'deviceList') ? 'flex' : 'none';
-    if (navScreen === 'deviceList') {
+    runAllScreen.style.display = (navScreen === 'runAll') ? 'flex' : 'none';
+    if (navScreen === 'runAll') {
+      runAllAddrLineEl.textContent = (runAllAddr === null) ? 'Address = —' : `Address = ${runAllAddr}`;
+      runAllAddrLineEl.style.display = (runAllAddr === null) ? 'none' : '';
+      runAllTransmitLineEl.textContent = (runAllTransmit === null) ? 'Total transmit = —' : `Total transmit = ${runAllTransmit}`;
+      runAllTransmitLineEl.style.display = (runAllTransmit === null) ? 'none' : '';
+      runAllRecErrorLineEl.textContent = (runAllRecErrorTotal === null)
+        ? 'receive error = —'
+        : (runAllStopped ? `Total receive error = ${runAllRecErrorTotal}` : `receive error = ${runAllRecErrorTotal}`);
+      runAllRecErrorLineEl.style.display = (runAllRecErrorTotal === null) ? 'none' : '';
+      runAllResultsListEl.style.display = (runAllStopped && runAllPerAddrErrors.length > 0) ? 'block' : 'none';
+      runAllResultsListEl.innerHTML = '';
+      runAllPerAddrErrors.forEach(e => {
+        const row = document.createElement('div');
+        row.className = 'loopResultRow';
+        const label = document.createElement('span');
+        label.textContent = `Addr ${e.addr}`;
+        const count = document.createElement('span');
+        count.className = 'count';
+        count.style.color = 'var(--red)';
+        count.textContent = `Receive error = ${e.count}`;
+        row.appendChild(label);
+        row.appendChild(count);
+        runAllResultsListEl.appendChild(row);
+      });
+      runAllStopBtn.style.display = runAllStopped ? 'none' : '';
+      runAllContinueBtn.style.display = runAllStopped ? '' : 'none';
+    } else if (navScreen === 'deviceList') {
       deviceListSummaryEl.textContent = deviceListDone
         ? (deviceListRows.length > 0 ? `Total: ${deviceListRows.length} device${deviceListRows.length === 1 ? '' : 's'}` : 'No devices found — run "Scan again" first')
         : 'Requesting…';
@@ -864,6 +950,7 @@ function render() {
   loopScanScreen.style.display = 'none';
   loopResultsScreen.style.display = 'none';
   deviceListScreen.style.display = 'none';
+  runAllScreen.style.display = 'none';
 
   if (appState === 'connect' || appState === 'scanning') {
     connectScreen.style.display = 'flex';
@@ -1061,6 +1148,18 @@ const LOOP_SAME_ADDR_RE = /^Same Address\s*=\s*(\d+)/;
 const LOOP_DEVICE_LIST_START_RE = /^Device List Start/;
 const LOOP_DEVICE_LIST_LINE_RE = /^Device List Addr=(\d+)\s+Type=(\d+)/;
 const LOOP_DEVICE_LIST_END_RE = /^Device List End\s+(\d+)/;
+
+// "run all devices"/"continue"/"stop" (Prog7000_App.c,
+// WORK_STATE_RUN_ALL_DEVICES/_END) — same wire shapes as
+// ble_manual_test_mobile3.html's own Run All Devices. TRANSMIT_RE matches
+// both the periodic live line ("Total transmit = N   receive error = M")
+// and the final one sent once by Stop ("... Total receive error = M") —
+// "Total " before "receive error" is optional so one regex covers both.
+const TRANSMIT_RE = /Total transmit\s*=\s*(\d+)\s+(?:Total\s+)?receive error\s*=\s*(\d+)/;
+// "Receive error = N   (Addr M)" — one line per address that had at least
+// one failed exchange, sent only once by Stop, right before the TRANSMIT_RE
+// summary line above.
+const RECEIVE_ERROR_ADDR_RE = /Receive error\s*=\s*(\d+)\s*\(Addr\s*(\d+)\)/;
 
 // ---- Device-type icons and labels — ported as-is from
 // ble_manual_test_mobile3.html's own device list / One Device screen (same
@@ -1329,6 +1428,22 @@ function openDeviceList() {
   sendText('view all devices');
 }
 
+// "Run All Devices" — reuses the device_type[] the last "get all devices"
+// scan already filled in (same as "view all devices"), but instead of
+// printing it once, the firmware re-polls every known address in a loop,
+// forever, counting transmit/receive errors, until "stop" is sent.
+function startRunAllDevices() {
+  if (!characteristic) return;
+  navScreen = 'runAll';
+  runAllAddr = null;
+  runAllTransmit = null;
+  runAllRecErrorTotal = null;
+  runAllPerAddrErrors = [];
+  runAllStopped = false;
+  render();
+  sendText('run all devices');
+}
+
 function exitLoopTest() {
   clearInterval(loopScanTimer);
   loopScanTimer = null;
@@ -1367,6 +1482,28 @@ function handleLoopTestLine(text) {
     const categoryMatch = LOOP_CATEGORY_RE.exec(trimmed);
     if (categoryMatch) {
       loopResults.push({ label: categoryMatch[1], count: parseInt(categoryMatch[2], 10) });
+      render();
+    }
+    return;
+  }
+
+  if (navScreen === 'runAll') {
+    const remAddr = RECEIVE_ERROR_ADDR_RE.exec(trimmed);
+    if (remAddr) {
+      runAllPerAddrErrors.push({ count: parseInt(remAddr[1], 10), addr: parseInt(remAddr[2], 10) });
+      render();
+      return;
+    }
+    const trm = TRANSMIT_RE.exec(trimmed);
+    if (trm) {
+      runAllTransmit = parseInt(trm[1], 10);
+      runAllRecErrorTotal = parseInt(trm[2], 10);
+      render();
+      return;
+    }
+    const dm2 = ONE_DEVICE_RE.exec(trimmed);
+    if (dm2) {
+      runAllAddr = parseInt(dm2[1], 10);
       render();
     }
     return;
@@ -1836,10 +1973,44 @@ loopRescanBtn.addEventListener('click', () => {
 loopViewAllBtn.addEventListener('click', () => {
   openDeviceList();
 });
+loopRunAllBtn.addEventListener('click', () => {
+  startRunAllDevices();
+});
 loopReportBtn.addEventListener('click', () => {
   generateLoopSummaryReport();
 });
 deviceListBackBtn.addEventListener('click', () => {
+  navScreen = 'loopResults';
+  render();
+});
+
+// Stop: the firmware's own _END state is about to send one "Receive error =
+// N (Addr M)" line per address that answered poorly during this run, then
+// a final "Total transmit = ... Total receive error = ..." line — open and
+// clear the results list now so those can just be appended as they arrive.
+runAllStopBtn.addEventListener('click', () => {
+  runAllStopped = true;
+  runAllPerAddrErrors = [];
+  render();
+  sendText('stop');
+});
+// Continue: resuming — the "who answered poorly" list from the last Stop is
+// now stale (a fresh run may produce a completely different set), and the
+// live Address line is relevant again. Total transmit/receive error are NOT
+// reset here — the firmware itself keeps accumulating them across Stop/
+// Continue, only a fresh "Run All Devices" tap resets the counters.
+runAllContinueBtn.addEventListener('click', () => {
+  runAllStopped = false;
+  runAllAddr = null;
+  runAllPerAddrErrors = [];
+  render();
+  sendText('continue');
+});
+runAllBackBtn.addEventListener('click', () => {
+  // Always stop on the way out — same reasoning as
+  // ble_manual_test_mobile3.html's own "Back" from this screen: a
+  // continuous run left going in the background, unwatched, is never useful.
+  sendText('stop');
   navScreen = 'loopResults';
   render();
 });
