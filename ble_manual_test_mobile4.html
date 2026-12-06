@@ -65,6 +65,29 @@
     color: #c0392b;
     font-size: 21px;
   }
+  #headerCenter { display: flex; align-items: center; gap: 8px; }
+
+  /* ---- Battery / USB indicator — reads the firmware's own periodic
+     "Vbat = ... %" and "USB Status - ..." diagnostic lines (sent every
+     ~3.5s regardless of which screen is open), so it works everywhere,
+     Loop test included. ---- */
+  #batteryIndicator {
+    display: flex; align-items: center; gap: 3px;
+    color: var(--grey-text);
+    font-size: 12px; font-weight: 600;
+    position: relative;
+  }
+  #batteryIndicator svg:first-child { width: 22px; height: 12px; flex-shrink: 0; }
+  #batteryIndicator.low { color: var(--red); }
+  #batteryIndicator.medium { color: #d98c1f; }
+  #batteryIndicator.full { color: var(--green); }
+  #batteryBolt {
+    display: none;
+    width: 11px; height: 11px;
+    flex-shrink: 0;
+    color: var(--blue);
+  }
+  #batteryIndicator.charging #batteryBolt { display: block; }
   #headerIcons { display: flex; gap: 8px; position: relative; }
   .iconBtn {
     width: 34px; height: 34px;
@@ -559,7 +582,18 @@
     <button id="backBtn" title="Back">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
     </button>
-    <div id="logoBadge">TELEFIRE</div>
+    <div id="headerCenter">
+      <div id="logoBadge">TELEFIRE</div>
+      <div id="batteryIndicator" title="Battery">
+        <svg viewBox="0 0 26 14">
+          <rect x="1" y="1" width="21" height="12" rx="2.5" ry="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <rect x="23" y="4.5" width="2" height="5" rx="1" fill="currentColor"/>
+          <rect id="batteryFillRect" x="3.5" y="3.5" width="0" height="7" rx="1" fill="currentColor"/>
+        </svg>
+        <svg id="batteryBolt" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+        <span id="batteryPercentText">--</span>
+      </div>
+    </div>
     <div id="headerIcons">
       <div class="iconBtn disconnected" id="bleIconBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg>
@@ -865,6 +899,36 @@ const settingsBtn = document.getElementById('settingsBtn');
 const settingsMenu = document.getElementById('settingsMenu');
 const settingsLogToggle = document.getElementById('settingsLogToggle');
 const settingsLogStateEl = document.getElementById('settingsLogState');
+const batteryIndicatorEl = document.getElementById('batteryIndicator');
+const batteryFillRectEl = document.getElementById('batteryFillRect');
+const batteryPercentTextEl = document.getElementById('batteryPercentText');
+const BATTERY_FILL_FULL_WIDTH = 17; // inner rect's width at 100% (see its SVG)
+
+function renderBatteryIndicator() {
+  if (batteryPercent === null) {
+    batteryPercentTextEl.textContent = '--';
+    batteryFillRectEl.setAttribute('width', '0');
+  } else {
+    const pct = Math.max(0, Math.min(100, batteryPercent));
+    batteryPercentTextEl.textContent = `${Math.round(pct)}%`;
+    batteryFillRectEl.setAttribute('width', String(BATTERY_FILL_FULL_WIDTH * pct / 100));
+  }
+
+  batteryIndicatorEl.classList.remove('low', 'medium', 'full');
+  if (batteryPercent !== null) {
+    if (batteryPercent < 20) {
+      batteryIndicatorEl.classList.add('low');
+    } else if (batteryPercent < 50) {
+      batteryIndicatorEl.classList.add('medium');
+    } else {
+      batteryIndicatorEl.classList.add('full');
+    }
+  }
+
+  // "LOW" still means USB is physically present (just a weak 5V rail) —
+  // show the charging bolt for both OK and LOW, only "Not Connected" hides it.
+  batteryIndicatorEl.classList.toggle('charging', usbStatus === 'OK' || usbStatus === 'LOW');
+}
 const valueTile = document.getElementById('valueTile');
 const addrTile = document.getElementById('addrTile');
 const centerIconWrap = document.getElementById('centerIconWrap');
@@ -1126,6 +1190,15 @@ let lastAddr = null;
 // WORK_STATE_GET_DEVICE_DATA; no firmware change needed for this screen). ----
 const ONE_DEVICE_RE = /One Device Addr=(\d+)\s+Value=(\d+)\s+Version=(\d+)\s+Temp=(\d+)\s+Type=(\d+)/;
 const TR_COM_RE = /tr_com\s*=\s*(\d+)/;
+
+// Battery/USB indicator — fed from the firmware's own periodic (~3.5s)
+// diagnostic lines (ble_send_and_debug_print in Prog7000_App.c), sent
+// regardless of which screen is open, so these are checked on every
+// incoming line in handleNotification() before the loop/device split.
+const VBAT_PERCENT_RE = /Vbat\s*=\s*[\d.]+\s*V\s*\(\s*\d+\s*\)\s*([\d.]+)\s*%/;
+const USB_STATUS_RE = /USB Status - (OK|LOW|Not Connected)/;
+let batteryPercent = null;
+let usbStatus = null; // 'OK' | 'LOW' | 'Not Connected' | null
 
 // Sequential mode is fully automatic: whenever a fresh, unconfigured device
 // is already sitting there detected, (re-)send "ch addr<target>" right
@@ -1712,6 +1785,20 @@ function handleNotification(bytes) {
     return;
   }
   log(text.trim());
+
+  // Checked on every line regardless of screen — the firmware streams these
+  // on its own ~3.5s timer independently of navScreen/work_state.
+  const vbatMatch = VBAT_PERCENT_RE.exec(text);
+  if (vbatMatch) {
+    batteryPercent = parseFloat(vbatMatch[1]);
+    renderBatteryIndicator();
+  }
+  const usbMatch = USB_STATUS_RE.exec(text);
+  if (usbMatch) {
+    usbStatus = usbMatch[1];
+    renderBatteryIndicator();
+  }
+
   if (LOOP_SCREENS.includes(navScreen)) {
     handleLoopTestLine(text);
   } else {
@@ -1895,6 +1982,9 @@ function onDisconnected() {
   clearInterval(loopScanTimer);
   loopScanTimer = null;
   navScreen = 'home';
+  batteryPercent = null;
+  usbStatus = null;
+  renderBatteryIndicator();
   render();
 }
 
