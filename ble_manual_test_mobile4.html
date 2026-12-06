@@ -909,7 +909,11 @@ function renderBatteryIndicator() {
     batteryPercentTextEl.textContent = '--';
     batteryFillRectEl.setAttribute('width', '0');
   } else {
-    const pct = Math.max(0, Math.min(100, batteryPercent));
+    // The firmware itself never reports 100 — it clamps to 99.9 (Prog7000_App.c,
+    // ble_send_and_debug_print) since a voltage-based estimate is never exact
+    // enough to claim a precise full charge. Math.round() alone would undo
+    // that by turning 99.9 into "100%", so clamp the display to 99 too.
+    const pct = Math.max(0, Math.min(99, batteryPercent));
     batteryPercentTextEl.textContent = `${Math.round(pct)}%`;
     batteryFillRectEl.setAttribute('width', String(BATTERY_FILL_FULL_WIDTH * pct / 100));
   }
