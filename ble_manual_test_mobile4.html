@@ -519,6 +519,7 @@
 
   #logBox {
     display: none;
+    flex-shrink: 0;
     width: 100%;
     max-height: 90px;
     overflow-y: auto;
@@ -602,8 +603,6 @@
 
       <button id="programBtn" disabled>Program address</button>
       <div id="programSub"></div>
-
-      <div id="logBox"></div>
     </div>
 
     <!-- Loop test: scanning -->
@@ -699,6 +698,11 @@
       <button type="button" id="runAllContinueBtn" style="display:none">Continue</button>
       <button type="button" id="runAllBackBtn">Back to summary</button>
     </div>
+
+    <!-- Log box — a sibling of every screen above (not nested in one),
+         so Show/hide log keeps working no matter which screen is active,
+         Loop test screens included. -->
+    <div id="logBox"></div>
   </main>
 
   <nav>
