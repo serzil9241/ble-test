@@ -259,21 +259,30 @@
   #programBtn {
     margin-top: 10px;
     width: 100%;
-    border: none;
+    border: 1px solid var(--blue);
     border-radius: 10px;
     padding: 12px 0;
     font-size: 18px;
     font-weight: 600;
-    color: #fff;
-    background: var(--blue);
+    color: #1a1d24;
+    background: #fff;
     cursor: pointer;
+    box-shadow: 0 3px 8px rgba(47,95,217,0.28), 0 1px 3px rgba(47,95,217,0.18);
+    transition: box-shadow 0.12s, transform 0.08s;
   }
-  #programBtn:disabled { background: #c7cdd8; cursor: default; }
+  #programBtn:active {
+    box-shadow: 0 1px 2px rgba(47,95,217,0.18);
+    transform: translateY(1px);
+  }
+  #programBtn:disabled {
+    background: #fff; border: 1px solid var(--grey-border); color: #9aa1ad;
+    box-shadow: none; cursor: default;
+  }
   #programBtn .spinner {
     display: inline-block;
     width: 15px; height: 15px;
-    border: 2px solid rgba(255,255,255,0.4);
-    border-top-color: #fff;
+    border: 2px solid rgba(47,95,217,0.25);
+    border-top-color: var(--blue);
     border-radius: 50%;
     margin-right: 8px;
     vertical-align: -3px;
@@ -474,23 +483,16 @@
   }
   #runAllResultsList { width: 100%; margin-top: 4px; }
   #runAllStopBtn, #runAllContinueBtn {
-    width: 100%; margin-top: 10px; border: none; border-radius: 10px;
+    width: 100%; margin-top: 10px; border-radius: 10px;
     padding: 12px 0; font-size: 17px; font-weight: 600; cursor: pointer;
+    background: #fff; border: 1px solid var(--blue); color: #1a1d24;
+    box-shadow: 0 3px 8px rgba(47,95,217,0.28), 0 1px 3px rgba(47,95,217,0.18);
     transition: box-shadow 0.12s, transform 0.08s;
   }
   #runAllStopBtn:active, #runAllContinueBtn:active {
+    box-shadow: 0 1px 2px rgba(47,95,217,0.18);
     transform: translateY(1px);
   }
-  #runAllStopBtn {
-    background: var(--red); color: #fff;
-    box-shadow: 0 3px 8px rgba(192,57,43,0.3), 0 1px 3px rgba(192,57,43,0.2);
-  }
-  #runAllStopBtn:active { box-shadow: 0 1px 2px rgba(192,57,43,0.2); }
-  #runAllContinueBtn {
-    background: var(--blue); color: #fff;
-    box-shadow: 0 3px 8px rgba(47,95,217,0.3), 0 1px 3px rgba(47,95,217,0.2);
-  }
-  #runAllContinueBtn:active { box-shadow: 0 1px 2px rgba(47,95,217,0.2); }
   #runAllBackBtn { background: #fff; border: 1px solid var(--blue); color: #1a1d24; margin-bottom: 10px; }
 
   /* -- bottom nav -- */
