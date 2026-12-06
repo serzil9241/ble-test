@@ -76,7 +76,7 @@
     color: #1a1d24;
     font-size: 13px; font-weight: 600;
   }
-  #batteryIndicator svg { width: 26px; height: 17px; flex-shrink: 0; }
+  #batteryIndicator svg { width: 26px; height: 23px; flex-shrink: 0; }
   #batteryIndicator.low { color: var(--red); }
   #batteryIndicator.medium { color: #d98c1f; }
   #batteryIndicator.full { color: var(--green); }
@@ -583,17 +583,18 @@
     <div id="headerCenter">
       <div id="logoBadge">TELEFIRE</div>
       <div id="batteryIndicator" title="Battery">
-        <svg viewBox="0 -3 26 17">
+        <svg viewBox="0 -9 26 23">
           <rect x="1" y="1" width="21" height="12" rx="2.5" ry="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
           <rect x="23" y="4.5" width="2" height="5" rx="1" fill="currentColor"/>
           <rect id="batteryFillRect" x="3.5" y="3.5" width="0" height="7" rx="1" fill="currentColor"/>
-          <!-- Taller than the battery body itself, starting above its top
-               edge and reaching down to its bottom edge — same proportions
-               as the reference (OS tray) battery-charging icon. White
-               outline kept thin so the black fill stays the dominant,
-               clearly-visible shape rather than the outline. -->
+          <!-- Taller than the battery body itself, starting well above its
+               top edge and its bottom tip reaching down to the battery's
+               vertical middle — same proportions as the reference (OS
+               tray) battery-charging icon. White outline kept thin so the
+               black fill stays the dominant, clearly-visible shape rather
+               than the outline. -->
           <path id="batteryBolt" d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"
-                transform="translate(3.25,-3.5) scale(0.75)"
+                transform="translate(3.25,-9.5) scale(0.75)"
                 fill="#1a1d24" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
         </svg>
         <span id="batteryPercentText">--</span>
