@@ -1200,6 +1200,16 @@ const TR_COM_RE = /tr_com\s*=\s*(\d+)/;
 // regardless of which screen is open, so these are checked on every
 // incoming line in handleNotification() before the loop/device split.
 const VBAT_PERCENT_RE = /Vbat\s*=\s*[\d.]+\s*V\s*\(\s*\d+\s*\)\s*([\d.]+)\s*%/;
+// Same threshold ble_manual_test_mobile3.html already used (no firmware
+// change needed for this line — "5V_USB = ... V" was always being sent;
+// USB_LOW_VOLTAGE = 3.5*USB_VOLT1 in Prog7000_App.c is the firmware's own
+// cutoff between ST_CUT and ST_VOLTAGE_LOW). Works on firmware from before
+// the explicit "USB Status - ..." line below existed.
+const USB_VOLTAGE_RE = /5V_USB\s*=\s*([\d.]+)\s*V/;
+const USB_CONNECTED_THRESHOLD_V = 3.5;
+// The explicit status line is newer (added together with this indicator)
+// and, once the firmware carrying it is flashed, overrides the voltage
+// guess above with the firmware's own OK/LOW distinction.
 const USB_STATUS_RE = /USB Status - (OK|LOW|Not Connected)/;
 let batteryPercent = null;
 let usbStatus = null; // 'OK' | 'LOW' | 'Not Connected' | null
@@ -1795,6 +1805,12 @@ function handleNotification(bytes) {
   const vbatMatch = VBAT_PERCENT_RE.exec(text);
   if (vbatMatch) {
     batteryPercent = parseFloat(vbatMatch[1]);
+    renderBatteryIndicator();
+  }
+  const usbVoltageMatch = USB_VOLTAGE_RE.exec(text);
+  if (usbVoltageMatch) {
+    const usbVoltage = parseFloat(usbVoltageMatch[1]);
+    usbStatus = (usbVoltage > USB_CONNECTED_THRESHOLD_V) ? 'OK' : 'Not Connected';
     renderBatteryIndicator();
   }
   const usbMatch = USB_STATUS_RE.exec(text);
