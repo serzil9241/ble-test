@@ -319,8 +319,14 @@
   #loopScanSub { font-size: 15px; color: var(--grey-text); text-align: center; }
   #loopCancelBtn {
     margin-top: 6px; padding: 10px 22px; font-size: 15px;
-    border: 1px solid var(--grey-border); border-radius: 8px;
+    border: 1px solid var(--blue); border-radius: 8px;
     background: #fff; color: #4a4f59; cursor: pointer;
+    box-shadow: 0 3px 8px rgba(47,95,217,0.28), 0 1px 3px rgba(47,95,217,0.18);
+    transition: box-shadow 0.12s, transform 0.08s;
+  }
+  #loopCancelBtn:active {
+    box-shadow: 0 1px 2px rgba(47,95,217,0.18);
+    transform: translateY(1px);
   }
 
   /* -- Loop test: results screen -- */
@@ -385,13 +391,15 @@
     font-size: 16px;
   }
   .loopResultRow .count { font-weight: 700; }
-  #loopRescanBtn, #loopViewAllBtn, #loopRunAllBtn, #loopReportBtn {
+  #loopRescanBtn, #loopViewAllBtn, #loopRunAllBtn, #loopReportBtn,
+  #deviceListBackBtn, #runAllBackBtn {
     width: 100%; margin-top: 10px; border-radius: 10px;
     padding: 12px 0; font-size: 17px; font-weight: 600; cursor: pointer;
     box-shadow: 0 3px 8px rgba(47,95,217,0.28), 0 1px 3px rgba(47,95,217,0.18);
     transition: box-shadow 0.12s, transform 0.08s;
   }
-  #loopRescanBtn:active, #loopViewAllBtn:active, #loopRunAllBtn:active, #loopReportBtn:active {
+  #loopRescanBtn:active, #loopViewAllBtn:active, #loopRunAllBtn:active, #loopReportBtn:active,
+  #deviceListBackBtn:active, #runAllBackBtn:active {
     box-shadow: 0 1px 2px rgba(47,95,217,0.18);
     transform: translateY(1px);
   }
@@ -418,9 +426,8 @@
   .deviceListLine .devType { color: var(--grey-text); flex: 1 1 auto; text-align: left; }
   .deviceListLine .devIcon { flex: 0 0 auto; border-radius: 4px; cursor: pointer; }
   #deviceListBackBtn {
-    width: 100%; margin-top: 10px; margin-bottom: 10px; border-radius: 10px;
-    padding: 12px 0; font-size: 17px; font-weight: 600; cursor: pointer;
-    background: #fff; border: 1px solid var(--grey-border); color: #1a1d24;
+    margin-bottom: 10px;
+    background: #fff; border: 1px solid var(--blue); color: #1a1d24;
   }
 
   /* -- Loop test: Run All Devices — continuous re-poll of every address the
@@ -466,13 +473,25 @@
     font-size: 16px; padding: 7px 2px; border-bottom: 1px solid var(--grey-border);
   }
   #runAllResultsList { width: 100%; margin-top: 4px; }
-  #runAllStopBtn, #runAllContinueBtn, #runAllBackBtn {
+  #runAllStopBtn, #runAllContinueBtn {
     width: 100%; margin-top: 10px; border: none; border-radius: 10px;
     padding: 12px 0; font-size: 17px; font-weight: 600; cursor: pointer;
+    transition: box-shadow 0.12s, transform 0.08s;
   }
-  #runAllStopBtn { background: var(--red); color: #fff; }
-  #runAllContinueBtn { background: var(--blue); color: #fff; }
-  #runAllBackBtn { background: #fff; border: 1px solid var(--grey-border); color: #1a1d24; margin-bottom: 10px; }
+  #runAllStopBtn:active, #runAllContinueBtn:active {
+    transform: translateY(1px);
+  }
+  #runAllStopBtn {
+    background: var(--red); color: #fff;
+    box-shadow: 0 3px 8px rgba(192,57,43,0.3), 0 1px 3px rgba(192,57,43,0.2);
+  }
+  #runAllStopBtn:active { box-shadow: 0 1px 2px rgba(192,57,43,0.2); }
+  #runAllContinueBtn {
+    background: var(--blue); color: #fff;
+    box-shadow: 0 3px 8px rgba(47,95,217,0.3), 0 1px 3px rgba(47,95,217,0.2);
+  }
+  #runAllContinueBtn:active { box-shadow: 0 1px 2px rgba(47,95,217,0.2); }
+  #runAllBackBtn { background: #fff; border: 1px solid var(--blue); color: #1a1d24; margin-bottom: 10px; }
 
   /* -- bottom nav -- */
   nav {
