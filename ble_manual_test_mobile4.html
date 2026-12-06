@@ -1846,9 +1846,9 @@ deviceListBackBtn.addEventListener('click', () => {
 
 // Tapping a duplicate-address card toggles that device's LED, optimistically
 // (same as the rest of this app — no waiting for the device to confirm):
-// first tap sends LED ON (addr<N>opc2) and fills the card solid red; second
-// tap sends LED OFF (addr<N>opc3) and clears it back. LED_ON=2/LED_OFF=3 —
-// service_detector.h, same generic "addr<N>opc<N>" command as
+// first tap sends LED ON (send addr<N>opc2) and fills the card solid red; second
+// tap sends LED OFF (send addr<N>opc3) and clears it back. LED_ON=2/LED_OFF=3 —
+// service_detector.h, same generic "send addr<N>opc<N>" command as
 // ble_manual_test_mobile3.html's own Led ON/OFF buttons.
 loopDupGrid.addEventListener('click', (e) => {
   const card = e.target.closest('.loopDupCard');
@@ -1856,7 +1856,7 @@ loopDupGrid.addEventListener('click', (e) => {
   const addr = parseInt(card.dataset.addr, 10);
   const turningOn = loopLedState.get(addr) !== true;
   loopLedState.set(addr, turningOn);
-  sendText(`addr${addr}opc${turningOn ? 2 : 3}`);
+  sendText(`send addr${addr}opc${turningOn ? 2 : 3}`);
   render();
 });
 
@@ -1870,7 +1870,7 @@ deviceListRowsEl.addEventListener('click', (e) => {
   const addr = parseInt(row.dataset.addr, 10);
   const turningOn = loopLedState.get(addr) !== true;
   loopLedState.set(addr, turningOn);
-  sendText(`addr${addr}opc${turningOn ? 2 : 3}`);
+  sendText(`send addr${addr}opc${turningOn ? 2 : 3}`);
   render();
 });
 
