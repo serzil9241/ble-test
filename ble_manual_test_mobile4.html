@@ -72,21 +72,19 @@
      ~3.5s regardless of which screen is open), so it works everywhere,
      Loop test included. ---- */
   #batteryIndicator {
-    display: flex; align-items: center; gap: 3px;
-    color: var(--grey-text);
-    font-size: 12px; font-weight: 600;
-    position: relative;
+    display: flex; align-items: center; gap: 4px;
+    color: #1a1d24;
+    font-size: 13px; font-weight: 600;
   }
-  #batteryIndicator svg:first-child { width: 22px; height: 12px; flex-shrink: 0; }
+  #batteryIndicator svg { width: 26px; height: 14px; flex-shrink: 0; }
   #batteryIndicator.low { color: var(--red); }
   #batteryIndicator.medium { color: #d98c1f; }
   #batteryIndicator.full { color: var(--green); }
-  #batteryBolt {
-    display: none;
-    width: 11px; height: 11px;
-    flex-shrink: 0;
-    color: var(--blue);
-  }
+  /* The charging bolt lives inside the same <svg> as the battery body (not
+     a second icon next to it) and is drawn in white over the fill — same
+     "bolt punched through a colored battery" look as the OS battery-tray
+     icon — so it only shows up when there's something solid to sit on. */
+  #batteryBolt { display: none; }
   #batteryIndicator.charging #batteryBolt { display: block; }
   #headerIcons { display: flex; gap: 8px; position: relative; }
   .iconBtn {
@@ -589,8 +587,10 @@
           <rect x="1" y="1" width="21" height="12" rx="2.5" ry="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
           <rect x="23" y="4.5" width="2" height="5" rx="1" fill="currentColor"/>
           <rect id="batteryFillRect" x="3.5" y="3.5" width="0" height="7" rx="1" fill="currentColor"/>
+          <path id="batteryBolt" d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"
+                transform="translate(5.45,0.4) scale(0.55)"
+                fill="#fff" stroke="rgba(0,0,0,0.3)" stroke-width="1.5" stroke-linejoin="round"/>
         </svg>
-        <svg id="batteryBolt" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>
         <span id="batteryPercentText">--</span>
       </div>
     </div>
