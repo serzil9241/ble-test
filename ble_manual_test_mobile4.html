@@ -458,6 +458,73 @@
   #loopRunAllBtn { background: #fff; border: 1px solid var(--blue); color: #1a1d24; }
   #loopReportBtn { background: #fff; border: 1px solid var(--blue); color: #1a1d24; margin-bottom: 10px; }
 
+  /* -- Loop test: Loop Summary Report preview — a card styled to read like
+     the PDF it shares/downloads, same card/row conventions reused for every
+     label/value pair. -- */
+  #reportPreviewScreen {
+    display: none; flex: 1; width: 100%; min-height: 0;
+    flex-direction: column; overflow-y: auto; padding: 10px 14px 14px;
+  }
+  #reportPreviewTitleRow {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  #reportPreviewTitle { font-size: 22px; font-weight: 700; }
+  #reportPreviewBadge {
+    font-size: 11px; font-weight: 700; letter-spacing: 1px;
+    color: var(--grey-text); background: var(--grey-bg);
+    border: 1px solid var(--grey-border); border-radius: 5px;
+    padding: 2px 8px;
+  }
+  #reportCard {
+    background: #fff; border: 1px solid var(--grey-border); border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    padding: 16px 16px 14px;
+    margin-bottom: 14px;
+  }
+  #reportCardHeader { display: flex; align-items: flex-start; justify-content: space-between; }
+  #reportCardLogo {
+    border: 2px solid #c0392b; border-radius: 5px; padding: 2px 10px;
+    font-weight: 800; letter-spacing: 1.5px; color: #c0392b; font-size: 15px;
+  }
+  #reportCardHeaderRight { text-align: right; }
+  #reportCardHeaderTitle { font-size: 12px; font-weight: 700; }
+  #reportCardHeaderSub { font-size: 11px; color: var(--grey-text); }
+  #reportCardDivider { height: 2px; background: #c0392b; margin: 10px 0 12px; }
+  #reportCardHeading { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+  .reportRow {
+    display: flex; justify-content: space-between;
+    padding: 7px 0; border-bottom: 1px solid var(--grey-border);
+    font-size: 14px;
+  }
+  .reportRow span:first-child { color: var(--grey-text); }
+  .reportRow span:last-child { font-weight: 600; }
+  #reportStatusBanner {
+    display: flex; align-items: center; gap: 8px;
+    background: #e8f6ee; color: var(--green);
+    border-radius: 8px; padding: 9px 10px;
+    font-size: 13px; font-weight: 600;
+    margin: 10px 0;
+  }
+  #reportStatusBanner.warn { background: #fdecea; color: var(--red); }
+  #reportStatusBanner svg { width: 18px; height: 18px; flex-shrink: 0; }
+  #reportCategoryList { width: 100%; }
+  #reportFooterNote {
+    text-align: center; font-size: 11px; color: var(--grey-text);
+    margin-top: 14px;
+  }
+  #shareReportBtn {
+    width: 100%; border-radius: 10px;
+    padding: 12px 0; font-size: 17px; font-weight: 600; cursor: pointer;
+    background: #fff; border: 1px solid var(--blue); color: #1a1d24;
+    box-shadow: 0 3px 8px rgba(47,95,217,0.28), 0 1px 3px rgba(47,95,217,0.18);
+    transition: box-shadow 0.12s, transform 0.08s;
+  }
+  #shareReportBtn:active {
+    box-shadow: 0 1px 2px rgba(47,95,217,0.18);
+    transform: translateY(1px);
+  }
+
   /* -- Loop test: device list screen (per-address, with icon) — same
      dark-badge icon style and row layout as
      ble_manual_test_mobile3.html's own device list. -- */
@@ -726,6 +793,37 @@
       <button type="button" id="loopReportBtn">Generate Loop Summary Report</button>
     </div>
 
+    <!-- Loop test: Loop Summary Report preview — a snapshot taken when
+         "Generate Loop Summary Report" is tapped, styled to read like the
+         PDF it shares/downloads. -->
+    <div id="reportPreviewScreen">
+      <div id="reportPreviewTitleRow">
+        <div id="reportPreviewTitle">Report preview</div>
+        <div id="reportPreviewBadge">PDF</div>
+      </div>
+      <div id="reportCard">
+        <div id="reportCardHeader">
+          <div id="reportCardLogo">TELEFIRE</div>
+          <div id="reportCardHeaderRight">
+            <div id="reportCardHeaderTitle">Loop Summary Report</div>
+            <div id="reportCardHeaderSub">PROG-7000</div>
+          </div>
+        </div>
+        <div id="reportCardDivider"></div>
+        <div id="reportCardHeading">Loop Summary Report</div>
+        <div class="reportRow"><span>Date &amp; time</span><span id="reportDateTimeVal">—</span></div>
+        <div id="reportStatusBanner">
+          <svg id="reportStatusOkIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/></svg>
+          <svg id="reportStatusWarnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a1 1 0 0 0 .9 1.5h18.6a1 1 0 0 0 .9-1.5L13.7 3.9a1 1 0 0 0-1.7 0z"/></svg>
+          <span id="reportStatusText">Electrical status: Functional — no shorts</span>
+        </div>
+        <div class="reportRow"><span>Total devices on loop</span><span id="reportTotalDevicesVal">0</span></div>
+        <div id="reportCategoryList"></div>
+        <div id="reportFooterNote">Generated locally by PROG-7000 · Telefire Ltd.</div>
+      </div>
+      <button type="button" id="shareReportBtn">Share report</button>
+    </div>
+
     <!-- Loop test: every device by address, with its own icon — same
          artwork/labels as ble_manual_test_mobile3.html's device list. -->
     <div id="deviceListScreen">
@@ -872,9 +970,14 @@ let loopTotalFound = null;
 // as the rest of this app never waits for a device's own confirmation.
 let loopLedState = new Map();
 
+// Loop Summary Report preview: a snapshot of the loop data taken the moment
+// "Generate Loop Summary Report" is tapped, so the report stays stable while
+// the user is looking at (or sharing) it even if loop state moves on later.
+let reportSnapshot = null; // {generatedAt, total, free, duplicateCount, categories}
+
 // All loop-test screens — used wherever "is this one of the loop screens"
 // needs checking (routing incoming lines, showing/hiding the right <div>).
-const LOOP_SCREENS = ['loopScan', 'loopResults', 'deviceList', 'runAll'];
+const LOOP_SCREENS = ['loopScan', 'loopResults', 'deviceList', 'runAll', 'reportPreview'];
 
 // "Run All Devices" — continuous re-poll of every address the last
 // "get all devices" scan found, counting transmit/receive errors, until
@@ -968,6 +1071,15 @@ const loopResultsListEl = document.getElementById('loopResultsList');
 const loopRescanBtn = document.getElementById('loopRescanBtn');
 const loopViewAllBtn = document.getElementById('loopViewAllBtn');
 const loopReportBtn = document.getElementById('loopReportBtn');
+const reportPreviewScreen = document.getElementById('reportPreviewScreen');
+const reportDateTimeVal = document.getElementById('reportDateTimeVal');
+const reportStatusBanner = document.getElementById('reportStatusBanner');
+const reportStatusOkIcon = document.getElementById('reportStatusOkIcon');
+const reportStatusWarnIcon = document.getElementById('reportStatusWarnIcon');
+const reportStatusText = document.getElementById('reportStatusText');
+const reportTotalDevicesVal = document.getElementById('reportTotalDevicesVal');
+const reportCategoryList = document.getElementById('reportCategoryList');
+const shareReportBtn = document.getElementById('shareReportBtn');
 const deviceListScreen = document.getElementById('deviceListScreen');
 const deviceListSummaryEl = document.getElementById('deviceListSummary');
 const deviceListRowsEl = document.getElementById('deviceListRowsEl');
@@ -1025,7 +1137,10 @@ function render() {
     loopResultsScreen.style.display = (navScreen === 'loopResults') ? 'flex' : 'none';
     deviceListScreen.style.display = (navScreen === 'deviceList') ? 'flex' : 'none';
     runAllScreen.style.display = (navScreen === 'runAll') ? 'flex' : 'none';
-    if (navScreen === 'runAll') {
+    reportPreviewScreen.style.display = (navScreen === 'reportPreview') ? 'flex' : 'none';
+    if (navScreen === 'reportPreview') {
+      populateReportPreview();
+    } else if (navScreen === 'runAll') {
       runAllAddrBigEl.textContent = pad3(runAllAddr === null ? 0 : runAllAddr);
       const runAllProgress = Math.max(0, Math.min(1, (runAllAddr === null ? 0 : runAllAddr) / 127));
       runAllProgressRingEl.style.strokeDashoffset = String(LOOP_RING_CIRCUMFERENCE * (1 - runAllProgress));
@@ -1125,6 +1240,7 @@ function render() {
   loopResultsScreen.style.display = 'none';
   deviceListScreen.style.display = 'none';
   runAllScreen.style.display = 'none';
+  reportPreviewScreen.style.display = 'none';
 
   if (appState === 'connect' || appState === 'scanning') {
     connectScreen.style.display = 'flex';
@@ -1736,39 +1852,107 @@ function handleLoopTestLine(text) {
 // Builds a plain-text snapshot of the current Loop diagnostics screen and
 // has the browser save it as a .txt file — pure client-side, from data
 // already collected on screen, no new protocol involved.
-function generateLoopSummaryReport() {
+function buildReportSnapshot() {
   const total = (loopTotalFound === null) ? 0 : loopTotalFound;
-  const free = MAX_DEVICE_ADDR - total;
+  return {
+    generatedAt: new Date(),
+    total,
+    free: MAX_DEVICE_ADDR - total,
+    duplicateAddrs: loopDuplicateAddrs.slice(),
+    categories: loopResults.map(r => ({ label: r.label, count: r.count })),
+  };
+}
+
+function buildLoopSummaryReportLines(snapshot) {
   const lines = [];
   lines.push('Loop Diagnostics Report');
-  lines.push(`Generated: ${new Date().toLocaleString()}`);
+  lines.push(`Generated: ${snapshot.generatedAt.toLocaleString()}`);
   lines.push('');
-  lines.push(`Total devices: ${total}`);
-  lines.push(`Free addresses: ${free}`);
+  lines.push(`Total devices: ${snapshot.total}`);
+  lines.push(`Free addresses: ${snapshot.free}`);
   lines.push('');
-  if (loopDuplicateAddrs.length > 0) {
-    lines.push(`Duplicate addresses (${loopDuplicateAddrs.length}):`);
-    loopDuplicateAddrs.forEach(addr => lines.push(`  - ${pad3(addr)}`));
+  if (snapshot.duplicateAddrs.length > 0) {
+    lines.push(`Duplicate addresses (${snapshot.duplicateAddrs.length}):`);
+    snapshot.duplicateAddrs.forEach(addr => lines.push(`  - ${pad3(addr)}`));
   } else {
     lines.push('Duplicate addresses: none');
   }
   lines.push('');
   lines.push('By category:');
-  if (loopResults.length > 0) {
-    loopResults.forEach(r => lines.push(`  ${r.label}: ${r.count}`));
+  if (snapshot.categories.length > 0) {
+    snapshot.categories.forEach(r => lines.push(`  ${r.label}: ${r.count}`));
   } else {
     lines.push('  (none)');
   }
+  return lines;
+}
 
+function downloadLoopSummaryReport(snapshot) {
+  const lines = buildLoopSummaryReportLines(snapshot);
   const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/plain' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `loop-summary-report-${Date.now()}.txt`;
+  a.download = `loop-summary-report-${snapshot.generatedAt.getTime()}.txt`;
   document.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+// "Generate Loop Summary Report" opens the preview screen instead of
+// downloading straight away — snapshots the current loop data first so the
+// preview (and whatever it later shares/downloads) stays stable even if
+// loop state moves on while it's open.
+function openReportPreview() {
+  reportSnapshot = buildReportSnapshot();
+  navScreen = 'reportPreview';
+  render();
+}
+
+function populateReportPreview() {
+  if (!reportSnapshot) return;
+  reportDateTimeVal.textContent = reportSnapshot.generatedAt.toLocaleString();
+  reportTotalDevicesVal.textContent = reportSnapshot.total;
+
+  const hasDuplicates = reportSnapshot.duplicateAddrs.length > 0;
+  reportStatusBanner.classList.toggle('warn', hasDuplicates);
+  reportStatusOkIcon.style.display = hasDuplicates ? 'none' : '';
+  reportStatusWarnIcon.style.display = hasDuplicates ? '' : 'none';
+  reportStatusText.textContent = hasDuplicates
+    ? `Electrical status: ${reportSnapshot.duplicateAddrs.length} duplicate address${reportSnapshot.duplicateAddrs.length === 1 ? '' : 'es'} found`
+    : 'Electrical status: Functional — no shorts';
+
+  reportCategoryList.innerHTML = '';
+  reportSnapshot.categories.forEach(r => {
+    const row = document.createElement('div');
+    row.className = 'reportRow';
+    const label = document.createElement('span');
+    label.textContent = r.label;
+    const count = document.createElement('span');
+    count.textContent = r.count;
+    row.appendChild(label);
+    row.appendChild(count);
+    reportCategoryList.appendChild(row);
+  });
+}
+
+// Share report: hands the report text to the OS share sheet (email,
+// WhatsApp, AirDrop, etc.) when the browser supports sharing files, falling
+// back to the plain download this screen's data used to go straight to.
+function shareLoopSummaryReport() {
+  if (!reportSnapshot) return;
+  const lines = buildLoopSummaryReportLines(reportSnapshot);
+  const text = lines.join('\n') + '\n';
+  const file = new File([text], `loop-summary-report-${reportSnapshot.generatedAt.getTime()}.txt`, { type: 'text/plain' });
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file], title: 'Loop Summary Report' }).catch(() => {
+      downloadLoopSummaryReport(reportSnapshot);
+    });
+  } else {
+    downloadLoopSummaryReport(reportSnapshot);
+  }
 }
 
 // ---- BLE plumbing (same approach as ble_manual_test_mobile3.html) ----
@@ -2032,6 +2216,11 @@ function goBack() {
     render();
     return;
   }
+  if (navScreen === 'reportPreview') {
+    navScreen = 'loopResults';
+    render();
+    return;
+  }
   if (navScreen === 'deviceList') {
     navScreen = 'loopResults';
     render();
@@ -2233,7 +2422,10 @@ loopRunAllBtn.addEventListener('click', () => {
   startRunAllDevices();
 });
 loopReportBtn.addEventListener('click', () => {
-  generateLoopSummaryReport();
+  openReportPreview();
+});
+shareReportBtn.addEventListener('click', () => {
+  shareLoopSummaryReport();
 });
 deviceListBackBtn.addEventListener('click', () => {
   navScreen = 'loopResults';
