@@ -939,6 +939,8 @@
         </div>
         <div class="reportRow"><span>Total devices on loop</span><span id="reportTotalDevicesVal">0</span></div>
         <div id="reportCategoryList"></div>
+        <div class="reportRow"><span>SLC status</span><span id="reportSlcStatusVal">—</span></div>
+        <div class="reportRow"><span>24V OUT status</span><span id="reportV24OutStatusVal">—</span></div>
         <div id="reportFooterNote">Generated locally by PROG-7000 · Telefire Ltd.</div>
       </div>
       <button type="button" id="shareReportBtn">Share report</button>
@@ -1321,6 +1323,8 @@ const reportStatusWarnIcon = document.getElementById('reportStatusWarnIcon');
 const reportStatusText = document.getElementById('reportStatusText');
 const reportTotalDevicesVal = document.getElementById('reportTotalDevicesVal');
 const reportCategoryList = document.getElementById('reportCategoryList');
+const reportSlcStatusVal = document.getElementById('reportSlcStatusVal');
+const reportV24OutStatusVal = document.getElementById('reportV24OutStatusVal');
 const shareReportBtn = document.getElementById('shareReportBtn');
 const deviceListScreen = document.getElementById('deviceListScreen');
 const deviceListSummaryEl = document.getElementById('deviceListSummary');
@@ -1616,8 +1620,16 @@ const USB_CONNECTED_THRESHOLD_V = 3.5;
 // and, once the firmware carrying it is flashed, overrides the voltage
 // guess above with the firmware's own OK/LOW distinction.
 const USB_STATUS_RE = /USB Status - (OK|LOW|Not Connected)/;
+// Same ~3.5s dump, straight after the 24V OUT line (Prog7000_App.c's
+// ble_send_and_debug_print()) — "Loop Not Closed(-)" must be tried before
+// the plain "Loop Not Closed" alternative, since it's also a valid prefix
+// match for it.
+const SLC_STATUS_RE = /SLC Status - (CURRENT LIMIT|Loop Not Closed\(-\)|Loop Not Closed|OK)/;
+const V24_OUT_STATUS_RE = /24V OUT Status - (CURRENT LIMIT|OK)/;
 let batteryPercent = null;
 let usbStatus = null; // 'OK' | 'LOW' | 'Not Connected' | null
+let slcStatus = null; // 'CURRENT LIMIT' | 'Loop Not Closed(-)' | 'Loop Not Closed' | 'OK' | null
+let v24OutStatus = null; // 'CURRENT LIMIT' | 'OK' | null
 
 // Sequential mode is fully automatic: whenever a fresh, unconfigured device
 // is already sitting there detected, (re-)send "ch addr<target>" right
@@ -2143,6 +2155,8 @@ function buildReportSnapshot() {
     free: MAX_DEVICE_ADDR - total,
     duplicateAddrs: loopDuplicateAddrs.slice(),
     categories: loopResults.map(r => ({ label: r.label, count: r.count })),
+    slcStatus,
+    v24OutStatus,
   };
 }
 
@@ -2155,6 +2169,9 @@ function buildLoopSummaryReportLines(snapshot) {
   lines.push('');
   lines.push(`Total devices: ${snapshot.total}`);
   lines.push(`Free addresses: ${snapshot.free}`);
+  lines.push('');
+  lines.push(`SLC status: ${snapshot.slcStatus || '—'}`);
+  lines.push(`24V OUT status: ${snapshot.v24OutStatus || '—'}`);
   lines.push('');
   if (snapshot.duplicateAddrs.length > 0) {
     lines.push(`Duplicate addresses (${snapshot.duplicateAddrs.length}):`);
@@ -2209,6 +2226,11 @@ function populateReportPreview() {
   reportStatusText.textContent = hasDuplicates
     ? `Electrical status: ${reportSnapshot.duplicateAddrs.length} duplicate address${reportSnapshot.duplicateAddrs.length === 1 ? '' : 'es'} found`
     : 'Electrical status: Functional — no shorts';
+
+  reportSlcStatusVal.textContent = reportSnapshot.slcStatus || '—';
+  reportSlcStatusVal.style.color = (reportSnapshot.slcStatus && reportSnapshot.slcStatus !== 'OK') ? 'var(--red)' : '';
+  reportV24OutStatusVal.textContent = reportSnapshot.v24OutStatus || '—';
+  reportV24OutStatusVal.style.color = (reportSnapshot.v24OutStatus && reportSnapshot.v24OutStatus !== 'OK') ? 'var(--red)' : '';
 
   reportCategoryList.innerHTML = '';
   reportSnapshot.categories.forEach(r => {
@@ -2294,6 +2316,14 @@ function handleNotification(bytes) {
   if (usbMatch) {
     usbStatus = usbMatch[1];
     renderBatteryIndicator();
+  }
+  const slcMatch = SLC_STATUS_RE.exec(text);
+  if (slcMatch) {
+    slcStatus = slcMatch[1];
+  }
+  const v24OutMatch = V24_OUT_STATUS_RE.exec(text);
+  if (v24OutMatch) {
+    v24OutStatus = v24OutMatch[1];
   }
   // Sent once, right after connecting — "Version 14" ("=" would be the One
   // Device screen's own "...Version=14..." line, never this one).
