@@ -1882,7 +1882,7 @@ function buildReportSnapshot() {
 function buildLoopSummaryReportLines(snapshot) {
   const lines = [];
   lines.push('Loop Diagnostics Report');
-  lines.push(`Generated: ${snapshot.generatedAt.toLocaleString()}`);
+  lines.push(`Generated: ${snapshot.generatedAt.toLocaleString('en-GB')}`);
   if (reportTechnician) lines.push(`Technician: ${reportTechnician}`);
   if (reportSiteLine) lines.push(`Site / line: ${reportSiteLine}`);
   lines.push('');
@@ -1930,7 +1930,7 @@ function openReportPreview() {
 
 function populateReportPreview() {
   if (!reportSnapshot) return;
-  reportDateTimeVal.textContent = reportSnapshot.generatedAt.toLocaleString();
+  reportDateTimeVal.textContent = reportSnapshot.generatedAt.toLocaleString('en-GB');
   reportTechnicianInput.value = reportTechnician;
   reportSiteLineInput.value = reportSiteLine;
   reportTotalDevicesVal.textContent = reportSnapshot.total;
