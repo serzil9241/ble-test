@@ -1159,18 +1159,22 @@ let otaManifest = null; // {version, file, notes}
 let otaPromptShown = false;
 let otaFromVersion = null; // version captured when an update starts, for the F3 "1.4 -> 2.1" display
 // True from the moment "apply update" is sent until the post-reset
-// reconnect succeeds or times out — tells onDisconnected() this particular
-// disconnect is the device resetting into its new firmware, not a dropped
-// connection, so it should reconnect instead of returning to the Connect
-// screen.
+// reconnect (beginOtaReconnect()) finishes, one way or another — tells
+// onDisconnected() this particular disconnect is the device resetting into
+// its new firmware, not a dropped connection, so it should do nothing
+// (the F3 screen and reconnect are already being driven by their own timer)
+// instead of falling back to the ordinary disconnect handling.
 let otaApplyPending = false;
 // True while leaving the otaUpdating screen would be unsafe or pointless —
 // set the moment "Update now" is tapped, cleared again on any failure
 // (nothing destructive has happened yet: the firmware only stages received
 // bytes in flash sectors 4-7 until "apply update", so an aborted transfer
-// is harmless) but left set all the way through the apply+reset+reconnect
-// sequence, where it actually matters. Governs backBtn/nav guards.
+// is harmless), and also cleared the moment F3 ("Firmware updated") shows,
+// since from there the app is driving its own screen sequence regardless
+// of what the user does. Governs backBtn/nav guards.
 let otaCriticalInProgress = false;
+let otaDoneTimer = null; // pending "F3 -> Scanning" handoff, so otaDoneBtn can skip the wait
+let connectError = null; // shown on the Connect screen instead of the usual hint, e.g. after a failed OTA reconnect
 
 // ---- App state ----
 // 'connect' -> 'scanning' -> 'waiting' -> 'detected' -> 'writing' -> 'programmed' -> back to 'waiting'/'detected'
@@ -1537,7 +1541,7 @@ function render() {
     seqScreen.style.display = 'none';
     scanRing.style.display = (appState === 'scanning') ? 'block' : 'none';
     connectTitle.textContent = (appState === 'scanning') ? 'Scanning...' : 'Connect to device';
-    connectSub.textContent = (appState === 'scanning') ? 'מחפש מכשיר' : 'לחץ לחיבור';
+    connectSub.textContent = (appState === 'scanning') ? 'מחפש מכשיר' : (connectError || 'לחץ לחיבור');
     return;
   }
 
@@ -2544,6 +2548,19 @@ async function performFirmwareUpdate() {
   setOtaStatus('Applying update — device will reset now…', 100, 0);
   otaApplyPending = true;
   sendText('apply update');
+
+  // Nothing left to wait on over a link that's about to drop anyway — the
+  // device already re-verified the staged image's CRC32 during the transfer
+  // above (the FILE_OK check), so "apply update" succeeding is a given.
+  // Show F3 right away, hold it a few seconds, then start looking for the
+  // device again on its new firmware (beginOtaReconnect()).
+  otaCriticalInProgress = false;
+  navScreen = 'otaDone';
+  render();
+  otaDoneTimer = setTimeout(() => {
+    otaDoneTimer = null;
+    beginOtaReconnect();
+  }, OTA_DONE_DISPLAY_MS);
 }
 
 // ---- CRC-32 (IEEE 802.3 / zlib, same as crc32_update() in file_rcv.c) ----
@@ -2714,6 +2731,7 @@ async function connect() {
     return;
   }
   appState = 'scanning';
+  connectError = null;
   render();
   writeChain = Promise.resolve();
   try {
@@ -2759,18 +2777,25 @@ async function connect() {
 }
 
 // After "apply update" the firmware resets and the BLE link drops —
-// expected, not a failure. `device` is still the same BluetoothDevice
-// object the picker already granted access to, so gatt.connect() can retry
-// without showing the chooser again (no new user gesture needed for a
-// device already selected once this page session). Keeps retrying every
-// OTA_RECONNECT_INTERVAL_MS until it succeeds or OTA_RECONNECT_TIMEOUT_MS
-// runs out — the device needs a few seconds to actually reboot and start
-// advertising again before the first attempt can succeed.
+// expected, not a failure, and by now F3 has already been showing for a
+// few seconds (see performFirmwareUpdate()). `device` is still the same
+// BluetoothDevice object the picker already granted access to, so
+// gatt.connect() can retry without showing the chooser again (no new user
+// gesture needed for a device already selected once this page session).
+// Keeps retrying every OTA_RECONNECT_INTERVAL_MS until it succeeds or
+// OTA_RECONNECT_TIMEOUT_MS runs out — the device needs a few seconds to
+// actually reboot and start advertising again before the first attempt can
+// succeed, and on real hardware needs its physical connect button pressed
+// too, so the scanning screen may sit and retry for a while before that.
+const OTA_DONE_DISPLAY_MS = 4000;
 const OTA_RECONNECT_INTERVAL_MS = 2000;
 const OTA_RECONNECT_TIMEOUT_MS = 60000;
 
 async function beginOtaReconnect() {
-  setOtaStatus('Device rebooting — reconnecting…', 100, null);
+  appState = 'scanning';
+  navScreen = 'home';
+  connectError = null;
+  render();
   const deadline = Date.now() + OTA_RECONNECT_TIMEOUT_MS;
   while (Date.now() < deadline) {
     await new Promise(resolve => setTimeout(resolve, OTA_RECONNECT_INTERVAL_MS));
@@ -2778,17 +2803,31 @@ async function beginOtaReconnect() {
       server = await device.gatt.connect();
       await setupConnectedSession();
       otaApplyPending = false;
-      navScreen = 'otaDone';
+      // Same post-connect state connect() sets up on a fresh pairing.
+      appState = 'waiting';
+      mode = 'custom';
+      targetAddress = 1;
+      lastChAddr = null;
+      pendingCustomAddr = null;
+      customPhase = 'idle';
+      doneCount = 0;
+      lastAddr = null;
+      lastValue = null;
+      navScreen = 'home';
+      currentFirmwareVersion = null;
+      otaManifest = null;
+      otaPromptShown = false;
       render();
       sendText('get device');
+      fetchFirmwareManifest();
       return;
     } catch (err) {
       // Not up yet — keep retrying until the deadline.
     }
   }
   otaApplyPending = false;
-  setOtaStatus('Reconnect timed out — the device may still be rebooting. Reconnect manually from the Home screen once it beeps.', null, null);
   appState = 'connect';
+  connectError = 'Reconnect failed — tap to retry once the device has rebooted.';
   navScreen = 'home';
   render();
 }
@@ -2802,7 +2841,9 @@ function onDisconnected() {
   server = null;
 
   if (otaApplyPending) {
-    beginOtaReconnect();
+    // F3 and the reconnect that follows it are already being driven by
+    // their own timer (performFirmwareUpdate()/beginOtaReconnect()) — this
+    // disconnect is just the device resetting, expected, nothing to do.
     return;
   }
 
@@ -2837,8 +2878,7 @@ function goBack() {
     return;
   }
   if (navScreen === 'otaDone') {
-    navScreen = 'home';
-    render();
+    skipOtaDoneWait();
     return;
   }
   if (navScreen === 'runAll') {
@@ -3036,22 +3076,30 @@ otaAvailableCloseBtn.addEventListener('click', closeOtaAvailableModal);
 otaUpdateNowBtn.addEventListener('click', () => {
   startFirmwareUpdate();
 });
-otaDoneBtn.addEventListener('click', () => {
-  navScreen = 'home';
-  render();
-});
+// Skip the rest of F3's display wait and start looking for the device now
+// — same result the timer would reach on its own, just sooner. Used by the
+// Done button and by the nav bar/back arrow, since on F3 there's no other
+// sensible place for them to go.
+function skipOtaDoneWait() {
+  if (otaDoneTimer) {
+    clearTimeout(otaDoneTimer);
+    otaDoneTimer = null;
+  }
+  beginOtaReconnect();
+}
+otaDoneBtn.addEventListener('click', skipOtaDoneWait);
 
 // ---- Loop test nav wiring ----
 navHomeBtn.addEventListener('click', () => {
   if (navScreen === 'home') return;
   if (navScreen === 'otaUpdating' && otaCriticalInProgress) return; // critical process — can't leave
-  if (navScreen === 'otaDone') { navScreen = 'home'; render(); return; }
+  if (navScreen === 'otaDone') { skipOtaDoneWait(); return; }
   exitLoopTest();
 });
 navLoopBtn.addEventListener('click', () => {
   if (navScreen === 'loopScan') return; // already scanning
   if (navScreen === 'otaUpdating' && otaCriticalInProgress) return;
-  if (navScreen === 'otaDone') return;
+  if (navScreen === 'otaDone') { skipOtaDoneWait(); return; }
   startLoopTest();
 });
 loopCancelBtn.addEventListener('click', () => {
