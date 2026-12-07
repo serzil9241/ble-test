@@ -2787,7 +2787,7 @@ async function connect() {
 // actually reboot and start advertising again before the first attempt can
 // succeed, and on real hardware needs its physical connect button pressed
 // too, so the scanning screen may sit and retry for a while before that.
-const OTA_DONE_DISPLAY_MS = 4000;
+const OTA_DONE_DISPLAY_MS = 10000;
 const OTA_RECONNECT_INTERVAL_MS = 2000;
 const OTA_RECONNECT_TIMEOUT_MS = 60000;
 
