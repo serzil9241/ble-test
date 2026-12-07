@@ -900,6 +900,10 @@
           <div class="label">Free addr</div>
           <div class="value" id="loopFreeAddrVal">0</div>
         </div>
+        <div class="tile">
+          <div class="label">SLC status</div>
+          <div class="value" id="loopSlcStatusVal">—</div>
+        </div>
       </div>
 
       <div id="loopCategoryLabel">By category</div>
@@ -1347,6 +1351,7 @@ const loopDupGrid = document.getElementById('loopDupGrid');
 const loopOkBanner = document.getElementById('loopOkBanner');
 const loopTotalDevicesVal = document.getElementById('loopTotalDevicesVal');
 const loopFreeAddrVal = document.getElementById('loopFreeAddrVal');
+const loopSlcStatusVal = document.getElementById('loopSlcStatusVal');
 
 // OTA firmware update
 const otaAvailableOverlay = document.getElementById('otaAvailableOverlay');
@@ -1477,6 +1482,8 @@ function render() {
       const total = (loopTotalFound === null) ? 0 : loopTotalFound;
       loopTotalDevicesVal.textContent = total;
       loopFreeAddrVal.textContent = MAX_DEVICE_ADDR - total;
+      loopSlcStatusVal.textContent = slcStatus || '—';
+      loopSlcStatusVal.style.color = (slcStatus && slcStatus !== 'OK') ? 'var(--red)' : '';
 
       const hasDuplicates = loopDuplicateAddrs.length > 0;
       loopDupSection.style.display = hasDuplicates ? 'block' : 'none';
