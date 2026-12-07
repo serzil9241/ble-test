@@ -120,7 +120,7 @@
   .settingsMenuItem:active { background: var(--grey-bg); }
   .settingsMenuItem .on { color: var(--blue); font-weight: 600; }
 
-  /* ---- "done this session" badge ---- */
+  /* ---- device revision badge ---- */
   #doneBadge {
     display: flex;
     flex-shrink: 0;
@@ -130,16 +130,6 @@
     padding: 6px 0 2px;
     font-size: 15px;
     color: var(--grey-text);
-  }
-  #doneBadgeCount {
-    display: inline-flex;
-    align-items: center; justify-content: center;
-    width: 19px; height: 19px;
-    border-radius: 50%;
-    background: var(--blue);
-    color: #fff;
-    font-size: 13px;
-    font-weight: 700;
   }
 
   /* ---- Body ---- */
@@ -813,8 +803,7 @@
   </header>
 
   <div id="doneBadge">
-    <span id="doneBadgeCount">0</span>
-    <span>done this session</span>
+    <span id="deviceRevisionVal">Prog7000</span>
   </div>
 
   <main>
@@ -1379,7 +1368,7 @@ const otaDoneBtn = document.getElementById('otaDoneBtn');
 const MAX_DEVICE_ADDR = 127;
 const programBtn = document.getElementById('programBtn');
 const programSub = document.getElementById('programSub');
-const doneBadgeCount = document.getElementById('doneBadgeCount');
+const deviceRevisionVal = document.getElementById('deviceRevisionVal');
 const logBox = document.getElementById('logBox');
 const backBtn = document.getElementById('backBtn');
 
@@ -1397,7 +1386,7 @@ function log(text) {
 function render() {
   const connected = !!characteristic;
   bleIconBtn.className = 'iconBtn ' + (connected ? 'connected' : 'disconnected');
-  doneBadgeCount.textContent = doneCount;
+  deviceRevisionVal.textContent = 'Prog7000' + (currentFirmwareVersion !== null ? ' · Rev ' + formatFwVersion(currentFirmwareVersion) : '');
 
   navHomeBtn.classList.toggle('active', navScreen === 'home' || OTA_SCREENS.includes(navScreen));
   navLoopBtn.classList.toggle('active', LOOP_SCREENS.includes(navScreen));
