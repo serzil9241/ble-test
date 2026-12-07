@@ -297,6 +297,60 @@
   }
   #addrModalButtons button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
 
+  /* ---- Firmware update available — bottom-sheet modal, same overlay
+     positioning as the address-entry modal above (dimmed background,
+     card anchored to the bottom), own styling to match Script F's mockup. ---- */
+  #otaAvailableOverlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+    align-items: flex-end; justify-content: center; z-index: 1000;
+    padding: 16px; padding-bottom: 28px;
+  }
+  #otaAvailableOverlay.open { display: flex; }
+  #otaAvailableCard {
+    position: relative;
+    background: #fff; border-radius: 18px;
+    padding: 22px 20px 20px; width: 100%; max-width: 400px;
+    text-align: center;
+  }
+  #otaAvailableHandle {
+    width: 40px; height: 4px; border-radius: 2px; background: var(--grey-border);
+    margin: 0 auto 14px;
+  }
+  #otaAvailableCloseBtn {
+    position: absolute; top: 12px; right: 14px;
+    border: none; background: none; font-size: 22px; line-height: 1;
+    color: var(--grey-text); cursor: pointer; padding: 4px;
+  }
+  #otaAvailableIcon {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: #eef2fb; color: var(--blue);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 14px;
+  }
+  #otaAvailableIcon svg { width: 26px; height: 26px; }
+  #otaAvailableTitle { font-size: 19px; font-weight: 700; margin-bottom: 8px; }
+  #otaAvailableSub { font-size: 14px; color: var(--grey-text); line-height: 1.4; margin-bottom: 18px; }
+  #otaVersionRow {
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    margin-bottom: 18px;
+  }
+  .otaVersionLabel { font-size: 11px; letter-spacing: 1px; color: var(--grey-text); text-transform: uppercase; margin-bottom: 2px; }
+  .otaVersionLabel.new { color: var(--blue); }
+  .otaVersionNum { font-size: 24px; font-weight: 700; }
+  .otaVersionNum.new { color: var(--blue); }
+  #otaVersionArrow { font-size: 20px; color: var(--grey-text); }
+  #otaAvailableHint { font-size: 12px; color: var(--grey-text); margin-bottom: 18px; }
+  #otaAvailableError {
+    display: none; font-size: 13px; color: var(--red); background: #fdecea;
+    border-radius: 8px; padding: 9px 10px; margin-bottom: 14px; text-align: left;
+  }
+  #otaAvailableButtons { display: flex; gap: 10px; }
+  #otaAvailableButtons button {
+    flex: 1 1 auto; padding: 13px 0; font-size: 16px; font-weight: 600; border-radius: 10px;
+    border: 1px solid var(--grey-border); background: #fff; color: #1a1d24; cursor: pointer;
+  }
+  #otaAvailableButtons button.primary { background: #fff; border-color: var(--blue); color: #1a1d24; }
+
   #programBtn {
     margin-top: 10px;
     width: 100%;
@@ -609,6 +663,75 @@
   }
   #runAllBackBtn { background: #fff; border: 1px solid var(--blue); color: #1a1d24; margin-bottom: 10px; }
 
+  /* -- OTA firmware update: F2 "chasing mode" (sending the file + applying)
+     and F3 success screen. Own top-level screens, independent of Loop test. -- */
+  #otaUpdatingScreen {
+    display: none; flex: 1; width: 100%; min-height: 0;
+    flex-direction: column; overflow-y: auto; padding: 14px 14px;
+  }
+  #otaWarnBanner {
+    display: flex; align-items: flex-start; gap: 8px;
+    background: #fff8e1; color: #8a6d1a;
+    border: 1px solid #f4dd8a; border-radius: 10px;
+    padding: 12px; font-size: 13px; line-height: 1.4;
+    margin-bottom: 18px;
+  }
+  #otaWarnBanner svg { width: 20px; height: 20px; flex-shrink: 0; color: #c98a1a; }
+  #otaUpdateCard {
+    background: #fff; border: 1px solid var(--grey-border); border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    padding: 18px 16px;
+  }
+  #otaUpdateCardLabel {
+    font-size: 11px; letter-spacing: 1px; color: var(--grey-text); text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  #otaUpdateCardTitle { font-size: 19px; font-weight: 700; margin-bottom: 6px; }
+  #otaUpdateCardVersions { font-size: 14px; color: var(--grey-text); margin-bottom: 16px; }
+  #otaProgressBarTrack {
+    width: 100%; height: 8px; border-radius: 4px; background: var(--grey-bg);
+    overflow: hidden; margin-bottom: 8px;
+  }
+  #otaProgressBarFillEl {
+    height: 100%; width: 0%; background: var(--blue); border-radius: 4px;
+    transition: width 0.15s linear;
+  }
+  #otaProgressMeta {
+    display: flex; justify-content: space-between;
+    font-size: 13px; color: var(--grey-text); font-weight: 600;
+  }
+  #otaProgressStatusVal {
+    font-size: 13px; color: var(--grey-text); margin-top: 10px;
+  }
+
+  #otaDoneScreen {
+    display: none; flex: 1; width: 100%; min-height: 0;
+    flex-direction: column; align-items: center; overflow-y: auto;
+    padding: 40px 24px 14px; text-align: center;
+  }
+  #otaDoneIcon {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: #e8f6ee; color: var(--green);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 18px;
+  }
+  #otaDoneIcon svg { width: 32px; height: 32px; }
+  #otaDoneTitle { font-size: 21px; font-weight: 700; margin-bottom: 8px; }
+  #otaDoneVersions { font-size: 16px; font-weight: 600; color: var(--grey-text); margin-bottom: 14px; }
+  #otaDoneVersions .arrow { color: var(--blue); }
+  #otaDoneSub { font-size: 14px; color: var(--grey-text); line-height: 1.4; max-width: 320px; margin-bottom: auto; }
+  #otaDoneBtn {
+    width: 100%; margin-top: 24px; border-radius: 10px;
+    padding: 13px 0; font-size: 17px; font-weight: 600; cursor: pointer;
+    background: #fff; border: 1px solid var(--blue); color: #1a1d24;
+    box-shadow: 0 3px 8px rgba(47,95,217,0.28), 0 1px 3px rgba(47,95,217,0.18);
+    transition: box-shadow 0.12s, transform 0.08s;
+  }
+  #otaDoneBtn:active {
+    box-shadow: 0 1px 2px rgba(47,95,217,0.18);
+    transform: translateY(1px);
+  }
+
   /* -- bottom nav -- */
   nav {
     display: flex;
@@ -868,6 +991,38 @@
       <button type="button" id="runAllBackBtn">Back to summary</button>
     </div>
 
+    <!-- OTA firmware update — "chasing mode" (critical process: sending the
+         fetched .bin over FF01, then "apply update") and the success screen
+         shown once the device has rebooted and reconnected on the new
+         version. Independent of Loop test, its own navScreen values. -->
+    <div id="otaUpdatingScreen">
+      <div id="otaWarnBanner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a1 1 0 0 0 .9 1.5h18.6a1 1 0 0 0 .9-1.5L13.7 3.9a1 1 0 0 0-1.7 0z"/></svg>
+        <span>Don't press the device button, don't exit the app, and don't take calls until it finishes.</span>
+      </div>
+      <div id="otaUpdateCard">
+        <div id="otaUpdateCardLabel">Chasing mode &middot; Critical process</div>
+        <div id="otaUpdateCardTitle">Updating firmware</div>
+        <div id="otaUpdateCardVersions">version <span id="otaUpdateFromVal">—</span> &rarr; <span id="otaUpdateToVal">—</span></div>
+        <div id="otaProgressBarTrack"><div id="otaProgressBarFillEl"></div></div>
+        <div id="otaProgressMeta">
+          <span id="otaProgressPercentVal"></span>
+          <span id="otaProgressEtaVal"></span>
+        </div>
+        <div id="otaProgressStatusVal"></div>
+      </div>
+    </div>
+
+    <div id="otaDoneScreen">
+      <div id="otaDoneIcon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/></svg>
+      </div>
+      <div id="otaDoneTitle">Firmware updated</div>
+      <div id="otaDoneVersions"><span id="otaDoneFromVal">—</span> <span class="arrow">&rsaquo;</span> <span id="otaDoneToVal">—</span></div>
+      <div id="otaDoneSub">The device beeped, rebooted and reconnected automatically. It's ready to read and program the latest models.</div>
+      <button type="button" id="otaDoneBtn">Done</button>
+    </div>
+
     <!-- Log box — a sibling of every screen above (not nested in one),
          so Show/hide log keeps working no matter which screen is active,
          Loop test screens included. -->
@@ -909,6 +1064,39 @@
   </div>
 </div>
 
+<!-- Firmware update available — bottom-sheet modal, same overlay pattern as
+     the address-entry modal above. Shown once per connection, the first
+     time both the device's own reported version and firmware-manifest.json
+     are known and the manifest is newer. -->
+<div id="otaAvailableOverlay">
+  <div id="otaAvailableCard">
+    <div id="otaAvailableHandle"></div>
+    <button type="button" id="otaAvailableCloseBtn" aria-label="Close">&times;</button>
+    <div id="otaAvailableIcon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>
+    </div>
+    <div id="otaAvailableTitle">Firmware update available</div>
+    <div id="otaAvailableSub">A new version is available for the device. Update now to support the latest device models.</div>
+    <div id="otaVersionRow">
+      <div class="otaVersionCol">
+        <div class="otaVersionLabel">Current</div>
+        <div class="otaVersionNum" id="otaCurrentVersionVal">—</div>
+      </div>
+      <div id="otaVersionArrow">&rsaquo;</div>
+      <div class="otaVersionCol">
+        <div class="otaVersionLabel new">New</div>
+        <div class="otaVersionNum new" id="otaNewVersionVal">—</div>
+      </div>
+    </div>
+    <div id="otaAvailableHint">Keep the device on, stable and nearby. Takes about a minute.</div>
+    <div id="otaAvailableError"></div>
+    <div id="otaAvailableButtons">
+      <button type="button" id="otaLaterBtn">Later</button>
+      <button type="button" id="otaUpdateNowBtn" class="primary">Update now</button>
+    </div>
+  </div>
+</div>
+
 <script>
 // ---- BLE constants (same GATT layout as ble_manual_test_mobile3.html) ----
 const DEVICE_NAME_PREFIX = "PROG7000";
@@ -936,11 +1124,46 @@ const AUTH_CMD_OK        = 0xA3;
 const AUTH_CMD_FAIL      = 0xA4;
 const AUTH_REPLY_TIMEOUT_MS = 5000;
 
-let device = null, server = null, characteristic = null, authCharacteristic = null;
+// ---- OTA firmware update (file_rcv.c/.h) — ported from
+// ble_manual_test_mobile3.html's Upgrade screen. FF01/FF00 is its own
+// service/characteristic, separate from FFF0/FFF1/FFF2 above; "apply
+// update" itself is an ordinary FFF1 text command (sendText()), not part
+// of this wire protocol. ----
+const FILE_SERVICE_UUID = "0000ff00-0000-1000-8000-00805f9b34fb";
+const FILE_CHAR_UUID    = "0000ff01-0000-1000-8000-00805f9b34fb";
+const FIRMWARE_MANIFEST_URL = 'firmware-manifest.json';
+// Mirrors the firmware's own refusal (Prog7000_App.c's "apply update"
+// handler also checks this, battery_state==CUT or <30%) but checked here
+// too so the person sees why, instead of a silent DEBUG_MESSAGE only
+// visible on Tera Term.
+const UPGRADE_MIN_BATTERY_PERCENT = 30;
+// Sent once by the device right after BLE connects (Prog7000_App.c:
+// `ble_report_line("...Version %d...", PROG7000_VERSION)`). An integer
+// with an implied decimal point — 14 means "1.4" — same convention the
+// firmware-manifest.json's own "version" field uses.
+const FW_VERSION_RE = /\bVersion\s+(\d+)/;
+
+let device = null, server = null, characteristic = null, authCharacteristic = null, fileCharacteristic = null;
 let writeChain = Promise.resolve();
 let keepaliveTimer = null;
 let wakeLock = null;
 let authNotifyResolve = null, authNotifyTimer = null;
+let fileNotifyResolve = null, fileNotifyTimer = null;
+
+// Device's own reported running version (integer, e.g. 14), and the latest
+// one firmware-manifest.json advertises — both null until known. The
+// "available" modal only shows once per connection (otaPromptShown) and
+// only once both are known and the manifest is actually newer.
+let currentFirmwareVersion = null;
+let otaManifest = null; // {version, file, notes}
+let otaPromptShown = false;
+let otaFromVersion = null; // version captured when an update starts, for the F3 "1.4 -> 2.1" display
+// True from the moment "apply update" is sent until the post-reset
+// reconnect succeeds or times out — tells onDisconnected() this particular
+// disconnect is the device resetting into its new firmware, not a dropped
+// connection, so it should reconnect instead of returning to the Connect
+// screen.
+let otaApplyPending = false;
 
 // ---- App state ----
 // 'connect' -> 'scanning' -> 'waiting' -> 'detected' -> 'writing' -> 'programmed' -> back to 'waiting'/'detected'
@@ -992,6 +1215,9 @@ let reportSiteLine = localStorage.getItem('prog7000_siteLine') || '';
 // All loop-test screens — used wherever "is this one of the loop screens"
 // needs checking (routing incoming lines, showing/hiding the right <div>).
 const LOOP_SCREENS = ['loopScan', 'loopResults', 'deviceList', 'runAll', 'reportPreview'];
+// OTA firmware update screens — independent of Loop test, its own top-level
+// navScreen values (checked in render() the same way LOOP_SCREENS is).
+const OTA_SCREENS = ['otaUpdating', 'otaDone'];
 
 // "Run All Devices" — continuous re-poll of every address the last
 // "get all devices" scan found, counting transmit/receive errors, until
@@ -1118,6 +1344,26 @@ const loopOkBanner = document.getElementById('loopOkBanner');
 const loopTotalDevicesVal = document.getElementById('loopTotalDevicesVal');
 const loopFreeAddrVal = document.getElementById('loopFreeAddrVal');
 
+// OTA firmware update
+const otaAvailableOverlay = document.getElementById('otaAvailableOverlay');
+const otaAvailableCloseBtn = document.getElementById('otaAvailableCloseBtn');
+const otaCurrentVersionVal = document.getElementById('otaCurrentVersionVal');
+const otaNewVersionVal = document.getElementById('otaNewVersionVal');
+const otaAvailableError = document.getElementById('otaAvailableError');
+const otaLaterBtn = document.getElementById('otaLaterBtn');
+const otaUpdateNowBtn = document.getElementById('otaUpdateNowBtn');
+const otaUpdatingScreen = document.getElementById('otaUpdatingScreen');
+const otaUpdateFromVal = document.getElementById('otaUpdateFromVal');
+const otaUpdateToVal = document.getElementById('otaUpdateToVal');
+const otaProgressBarFillEl = document.getElementById('otaProgressBarFillEl');
+const otaProgressPercentVal = document.getElementById('otaProgressPercentVal');
+const otaProgressEtaVal = document.getElementById('otaProgressEtaVal');
+const otaProgressStatusVal = document.getElementById('otaProgressStatusVal');
+const otaDoneScreen = document.getElementById('otaDoneScreen');
+const otaDoneFromVal = document.getElementById('otaDoneFromVal');
+const otaDoneToVal = document.getElementById('otaDoneToVal');
+const otaDoneBtn = document.getElementById('otaDoneBtn');
+
 // MAX_DEVICE_ADDR = 127, same bound as ble_manual_test_mobile3.html's "change addr".
 const MAX_DEVICE_ADDR = 127;
 const programBtn = document.getElementById('programBtn');
@@ -1142,10 +1388,29 @@ function render() {
   bleIconBtn.className = 'iconBtn ' + (connected ? 'connected' : 'disconnected');
   doneBadgeCount.textContent = doneCount;
 
-  navHomeBtn.classList.toggle('active', navScreen === 'home');
-  navLoopBtn.classList.toggle('active', navScreen !== 'home');
+  navHomeBtn.classList.toggle('active', navScreen === 'home' || OTA_SCREENS.includes(navScreen));
+  navLoopBtn.classList.toggle('active', LOOP_SCREENS.includes(navScreen));
   backBtn.title = (navScreen === 'home') ? 'Disconnect / reset' : 'Back';
+  // Hidden (not just inert) during the critical process — a stray tap
+  // shouldn't look like it could do anything here.
+  backBtn.style.visibility = (navScreen === 'otaUpdating') ? 'hidden' : '';
 
+  if (OTA_SCREENS.includes(navScreen)) {
+    connectScreen.style.display = 'none';
+    seqScreen.style.display = 'none';
+    loopScanScreen.style.display = 'none';
+    loopResultsScreen.style.display = 'none';
+    deviceListScreen.style.display = 'none';
+    runAllScreen.style.display = 'none';
+    reportPreviewScreen.style.display = 'none';
+    otaUpdatingScreen.style.display = (navScreen === 'otaUpdating') ? 'flex' : 'none';
+    otaDoneScreen.style.display = (navScreen === 'otaDone') ? 'flex' : 'none';
+    if (navScreen === 'otaDone') {
+      otaDoneFromVal.textContent = formatFwVersion(otaFromVersion);
+      otaDoneToVal.textContent = formatFwVersion(otaManifest ? otaManifest.version : currentFirmwareVersion);
+    }
+    return;
+  }
   if (LOOP_SCREENS.includes(navScreen)) {
     connectScreen.style.display = 'none';
     seqScreen.style.display = 'none';
@@ -1257,6 +1522,8 @@ function render() {
   deviceListScreen.style.display = 'none';
   runAllScreen.style.display = 'none';
   reportPreviewScreen.style.display = 'none';
+  otaUpdatingScreen.style.display = 'none';
+  otaDoneScreen.style.display = 'none';
 
   if (appState === 'connect' || appState === 'scanning') {
     connectScreen.style.display = 'flex';
@@ -2028,6 +2295,13 @@ function handleNotification(bytes) {
     usbStatus = usbMatch[1];
     renderBatteryIndicator();
   }
+  // Sent once, right after connecting — "Version 14" ("=" would be the One
+  // Device screen's own "...Version=14..." line, never this one).
+  const fwVersionMatch = FW_VERSION_RE.exec(text);
+  if (fwVersionMatch) {
+    currentFirmwareVersion = parseInt(fwVersionMatch[1], 10);
+    maybeShowOtaAvailable();
+  }
 
   if (LOOP_SCREENS.includes(navScreen)) {
     handleLoopTestLine(text);
@@ -2120,6 +2394,234 @@ async function authenticate() {
   return resultFrame.length > 0 && resultFrame[0] === AUTH_CMD_OK;
 }
 
+// ---- OTA firmware update (file_rcv.c/.h) — ported from
+// ble_manual_test_mobile3.html's Upgrade screen. ----
+
+// 14 -> "1.4" — same integer-with-implied-decimal-point convention as
+// PROG7000_VERSION itself (main.h) and firmware-manifest.json's "version".
+function formatFwVersion(v) {
+  if (v === null || v === undefined) return '—';
+  return (v / 10).toFixed(1);
+}
+
+// Fetched once per connection, right after connect() finishes — cheap (a
+// few bytes of JSON), unlike fetching the whole .bin just to check for an
+// update. Compared against currentFirmwareVersion (from the device's own
+// "Version NN" banner) the moment either one arrives — whichever is later.
+async function fetchFirmwareManifest() {
+  try {
+    const resp = await fetch(`${FIRMWARE_MANIFEST_URL}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    otaManifest = await resp.json();
+    maybeShowOtaAvailable();
+  } catch (err) {
+    log(`Firmware manifest fetch failed: ${err}`);
+  }
+}
+
+function maybeShowOtaAvailable() {
+  if (otaPromptShown) return;
+  if (currentFirmwareVersion === null || !otaManifest) return;
+  if (!(otaManifest.version > currentFirmwareVersion)) return;
+  otaPromptShown = true;
+  otaCurrentVersionVal.textContent = formatFwVersion(currentFirmwareVersion);
+  otaNewVersionVal.textContent = formatFwVersion(otaManifest.version);
+  otaAvailableError.style.display = 'none';
+  otaAvailableOverlay.classList.add('open');
+}
+
+function closeOtaAvailableModal() {
+  otaAvailableOverlay.classList.remove('open');
+}
+
+function otaBatteryBlockedReason() {
+  if (batteryPercent === null) {
+    return 'no battery reading yet from the device — wait a few seconds and try again.';
+  }
+  return `battery is ${Math.round(batteryPercent)}% — needs to be at least ${UPGRADE_MIN_BATTERY_PERCENT}% before risking a self-update (power loss during the erase/rewrite has no fallback).`;
+}
+
+function startFirmwareUpdate() {
+  if (batteryPercent === null || batteryPercent < UPGRADE_MIN_BATTERY_PERCENT) {
+    otaAvailableError.textContent = `Can't update yet — ${otaBatteryBlockedReason()}`;
+    otaAvailableError.style.display = '';
+    return;
+  }
+  closeOtaAvailableModal();
+  otaFromVersion = currentFirmwareVersion;
+  otaUpdateFromVal.textContent = formatFwVersion(otaFromVersion);
+  otaUpdateToVal.textContent = formatFwVersion(otaManifest.version);
+  navScreen = 'otaUpdating';
+  render();
+  performFirmwareUpdate();
+}
+
+function setOtaStatus(statusText, percent, etaSeconds) {
+  otaProgressStatusVal.textContent = statusText;
+  if (percent === null) {
+    otaProgressPercentVal.textContent = '';
+  } else {
+    const clamped = Math.max(0, Math.min(100, percent));
+    otaProgressBarFillEl.style.width = `${clamped.toFixed(1)}%`;
+    otaProgressPercentVal.textContent = `${Math.round(clamped)}%`;
+  }
+  if (etaSeconds === null) {
+    otaProgressEtaVal.textContent = '';
+  } else {
+    otaProgressEtaVal.textContent = (etaSeconds <= 0) ? 'finishing…' : `~${etaSeconds}s left`;
+  }
+}
+
+// Downloads the fetched/manifest-named .bin, sends it over FF01, then — on
+// FILE OK — sends "apply update" over the ordinary FFF1 text channel
+// (Prog7000_App.c's CommandParser + boot_apply.c). The device re-verifies
+// the staged image's CRC32 itself before touching anything, resets
+// immediately on success, and the BLE link drops the instant it resets —
+// expected, not a failure; onDisconnected() picks up from there via
+// otaApplyPending and reconnects automatically (see beginOtaReconnect()).
+async function performFirmwareUpdate() {
+  setOtaStatus('Downloading update…', 0, null);
+  let bytes;
+  try {
+    const resp = await fetch(`${otaManifest.file}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    bytes = new Uint8Array(await resp.arrayBuffer());
+  } catch (err) {
+    setOtaStatus(`Download failed: ${err}`, null, null);
+    return;
+  }
+
+  const startTime = Date.now();
+  setOtaStatus('Sending to device…', 0, null);
+  let result;
+  try {
+    result = await sendFileOverBle(bytes, (sent, total) => {
+      const pct = (sent / total) * 100;
+      const elapsedSec = (Date.now() - startTime) / 1000;
+      const rate = sent / Math.max(elapsedSec, 0.001); // bytes/sec
+      const etaSeconds = (rate > 0) ? Math.round((total - sent) / rate) : null;
+      setOtaStatus('Sending to device…', pct, etaSeconds);
+    });
+  } catch (err) {
+    setOtaStatus(`Transfer failed: ${err}`, null, null);
+    return;
+  }
+
+  if (!result.ok) {
+    setOtaStatus(`Update failed: ${result.reason}`, null, null);
+    return;
+  }
+
+  setOtaStatus('Applying update — device will reset now…', 100, 0);
+  otaApplyPending = true;
+  sendText('apply update');
+}
+
+// ---- CRC-32 (IEEE 802.3 / zlib, same as crc32_update() in file_rcv.c) ----
+let crc32Table = null;
+function crc32(bytes) {
+  if (!crc32Table) {
+    crc32Table = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let j = 0; j < 8; j++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      crc32Table[i] = c >>> 0;
+    }
+  }
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) {
+    crc = (crc >>> 8) ^ crc32Table[(crc ^ bytes[i]) & 0xFF];
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+// ---- File transfer (FF01, file_rcv.c/.h) ----
+const FILE_CHUNK_PAYLOAD_SIZE = 245; // fixed — matches ble.c/file_rcv.h comments
+const FILE_ACK_SIGNAL = 6;
+const FILE_NAK_SIGNAL = 7;
+const FILE_OK_SIGNAL  = 8;
+const FILE_BAD_SIGNAL = 9;
+const FILE_REPLY_TIMEOUT_MS = 5000;
+
+// FF01 writes really are raw binary (the ISR fast-path in ble.c bypasses
+// convert_ascii_to_hex for incoming file data), but the ACK/NAK/FILE_OK/
+// FILE_BAD reply going the OTHER way is sent via ble_sendData(), which
+// ALWAYS hex-encodes regardless of channel — so the single-byte signal
+// arrives as two ASCII hex chars, same decode as handleAuthNotification().
+function handleFileNotification(bytes) {
+  if (!fileNotifyResolve) return; // unexpected/stray — ignore
+  clearTimeout(fileNotifyTimer);
+  const resolve = fileNotifyResolve;
+  fileNotifyResolve = null;
+  const asciiStr = Array.from(bytes).map(b => String.fromCharCode(b)).join('').trim();
+  const decoded = isHexString(asciiStr) ? hexToBytes(asciiStr) : bytes;
+  resolve(decoded.length > 0 ? decoded[0] : -1);
+}
+
+// Writes one frame (10-byte header, or 247-byte chunk) and waits for the
+// single-byte ACK/NAK/FILE_OK/FILE_BAD reply, retrying the SAME frame on
+// NAK — exactly what file_rcv.c expects ("NAK — retry the same write").
+async function writeFileFrame(bytes, maxRetries) {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const replyWait = new Promise((resolve, reject) => {
+      fileNotifyResolve = resolve;
+      fileNotifyTimer = setTimeout(() => {
+        fileNotifyResolve = null;
+        reject(new Error('timed out waiting for device reply'));
+      }, FILE_REPLY_TIMEOUT_MS);
+    });
+    await queueGattWrite(bytes, fileCharacteristic);
+    const reply = await replyWait;
+    if (reply !== FILE_NAK_SIGNAL) return reply;
+    // NAK — loop again and resend the identical frame.
+  }
+  throw new Error(`gave up after ${maxRetries} NAKs`);
+}
+
+// Sends fileBytes over FF01 per file_rcv.c's exact framing:
+//   header  = [size_u32_LE(4) | hdr_sum16_LE(2) | crc32_LE(4)]   (10 bytes)
+//   chunk   = [payload(245, zero-padded on the last chunk) | sum16_LE(2)] (247 bytes)
+// onProgress(bytesSent, totalBytes) is called after every chunk.
+async function sendFileOverBle(fileBytes, onProgress) {
+  const size = fileBytes.length;
+  const fileCrc = crc32(fileBytes);
+
+  const header = new Uint8Array(10);
+  header[0] = size & 0xFF; header[1] = (size >>> 8) & 0xFF;
+  header[2] = (size >>> 16) & 0xFF; header[3] = (size >>> 24) & 0xFF;
+  const hdrSum = (header[0] + header[1] + header[2] + header[3]) & 0xFFFF;
+  header[4] = hdrSum & 0xFF; header[5] = (hdrSum >>> 8) & 0xFF;
+  header[6] = fileCrc & 0xFF; header[7] = (fileCrc >>> 8) & 0xFF;
+  header[8] = (fileCrc >>> 16) & 0xFF; header[9] = (fileCrc >>> 24) & 0xFF;
+
+  const headerReply = await writeFileFrame(header, 5);
+  if (headerReply !== FILE_ACK_SIGNAL) {
+    throw new Error(`header rejected (reply=0x${headerReply.toString(16)}) — bad size or hdr_sum16`);
+  }
+
+  let offset = 0;
+  while (offset < size) {
+    const n = Math.min(FILE_CHUNK_PAYLOAD_SIZE, size - offset);
+    // Uint8Array is zero-initialized, so the tail of the final short chunk
+    // is 0x00 padding automatically — matches file_rcv.c's own expectation.
+    const chunk = new Uint8Array(FILE_CHUNK_PAYLOAD_SIZE + 2);
+    chunk.set(fileBytes.subarray(offset, offset + n), 0);
+    let sum = 0;
+    for (let i = 0; i < FILE_CHUNK_PAYLOAD_SIZE; i++) sum = (sum + chunk[i]) & 0xFFFF;
+    chunk[FILE_CHUNK_PAYLOAD_SIZE] = sum & 0xFF;
+    chunk[FILE_CHUNK_PAYLOAD_SIZE + 1] = (sum >>> 8) & 0xFF;
+
+    const reply = await writeFileFrame(chunk, 5);
+    offset += n;
+    if (onProgress) onProgress(offset, size);
+
+    if (reply === FILE_OK_SIGNAL) return { ok: true };
+    if (reply === FILE_BAD_SIGNAL) return { ok: false, reason: 'whole-file CRC32 mismatch (FILE_BAD)' };
+    // else FILE_ACK_SIGNAL — normal mid-transfer ack, continue.
+  }
+  return { ok: true };
+}
+
 async function acquireWakeLock() {
   if (!('wakeLock' in navigator)) return;
   try {
@@ -2139,6 +2641,44 @@ function stopKeepalive() {
   if (keepaliveTimer) { clearInterval(keepaliveTimer); keepaliveTimer = null; }
 }
 
+// Acquires FFF1/FFF2/FF01 from an already-GATT-connected `server` and
+// authenticates — shared by connect() (first connection, via the device
+// picker) and beginOtaReconnect() (the automatic reconnect after an "apply
+// update" reset, reusing the SAME already-permitted BluetoothDevice object,
+// no picker). Characteristic objects don't survive a GATT disconnect, so
+// both call sites re-fetch them here rather than reusing stale ones.
+async function setupConnectedSession() {
+  const service = await server.getPrimaryService(SERVICE_UUID);
+  characteristic = await service.getCharacteristic(CHAR_UUID);
+  await characteristic.startNotifications();
+  characteristic.addEventListener('characteristicvaluechanged', (event) => {
+    handleNotification(new Uint8Array(event.target.value.buffer));
+  });
+
+  authCharacteristic = await service.getCharacteristic(AUTH_CHAR_UUID);
+  await authCharacteristic.startNotifications();
+  authCharacteristic.addEventListener('characteristicvaluechanged', (event) => {
+    handleAuthNotification(new Uint8Array(event.target.value.buffer));
+  });
+
+  const fileService = await server.getPrimaryService(FILE_SERVICE_UUID);
+  fileCharacteristic = await fileService.getCharacteristic(FILE_CHAR_UUID);
+  await fileCharacteristic.startNotifications();
+  fileCharacteristic.addEventListener('characteristicvaluechanged', (event) => {
+    handleFileNotification(new Uint8Array(event.target.value.buffer));
+  });
+
+  log('Authenticating...');
+  const authOk = await authenticate();
+  if (!authOk) {
+    throw new Error('authentication rejected by device');
+  }
+  log('Authenticated.');
+
+  startKeepalive();
+  acquireWakeLock();
+}
+
 async function connect() {
   if (!navigator.bluetooth) {
     log('Web Bluetooth is not available in this browser (need Chrome on Android).');
@@ -2150,33 +2690,15 @@ async function connect() {
   try {
     device = await navigator.bluetooth.requestDevice({
       filters: [{ namePrefix: DEVICE_NAME_PREFIX }],
-      optionalServices: [SERVICE_UUID]
+      // FILE_SERVICE_UUID (FF00) must be listed here too — Web Bluetooth
+      // refuses getPrimaryService() on any service not named at request
+      // time, even if the device actually exposes it.
+      optionalServices: [SERVICE_UUID, FILE_SERVICE_UUID]
     });
     device.addEventListener('gattserverdisconnected', onDisconnected);
 
     server = await device.gatt.connect();
-    const service = await server.getPrimaryService(SERVICE_UUID);
-    characteristic = await service.getCharacteristic(CHAR_UUID);
-    await characteristic.startNotifications();
-    characteristic.addEventListener('characteristicvaluechanged', (event) => {
-      handleNotification(new Uint8Array(event.target.value.buffer));
-    });
-
-    authCharacteristic = await service.getCharacteristic(AUTH_CHAR_UUID);
-    await authCharacteristic.startNotifications();
-    authCharacteristic.addEventListener('characteristicvaluechanged', (event) => {
-      handleAuthNotification(new Uint8Array(event.target.value.buffer));
-    });
-
-    log('Authenticating...');
-    const authOk = await authenticate();
-    if (!authOk) {
-      throw new Error('authentication rejected by device');
-    }
-    log('Authenticated.');
-
-    startKeepalive();
-    acquireWakeLock();
+    await setupConnectedSession();
 
     appState = 'waiting';
     mode = 'custom';
@@ -2188,13 +2710,18 @@ async function connect() {
     lastAddr = null;
     lastValue = null;
     navScreen = 'home';
+    currentFirmwareVersion = null;
+    otaManifest = null;
+    otaPromptShown = false;
     render();
     sendText('get device');
+    fetchFirmwareManifest();
   } catch (err) {
     log(`Connect failed: ${err}`);
     appState = 'connect';
     characteristic = null;
     authCharacteristic = null;
+    fileCharacteristic = null;
     if (device && device.gatt.connected) {
       device.gatt.disconnect();
     }
@@ -2202,12 +2729,54 @@ async function connect() {
   }
 }
 
+// After "apply update" the firmware resets and the BLE link drops —
+// expected, not a failure. `device` is still the same BluetoothDevice
+// object the picker already granted access to, so gatt.connect() can retry
+// without showing the chooser again (no new user gesture needed for a
+// device already selected once this page session). Keeps retrying every
+// OTA_RECONNECT_INTERVAL_MS until it succeeds or OTA_RECONNECT_TIMEOUT_MS
+// runs out — the device needs a few seconds to actually reboot and start
+// advertising again before the first attempt can succeed.
+const OTA_RECONNECT_INTERVAL_MS = 2000;
+const OTA_RECONNECT_TIMEOUT_MS = 60000;
+
+async function beginOtaReconnect() {
+  setOtaStatus('Device rebooting — reconnecting…', 100, null);
+  const deadline = Date.now() + OTA_RECONNECT_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, OTA_RECONNECT_INTERVAL_MS));
+    try {
+      server = await device.gatt.connect();
+      await setupConnectedSession();
+      otaApplyPending = false;
+      navScreen = 'otaDone';
+      render();
+      sendText('get device');
+      return;
+    } catch (err) {
+      // Not up yet — keep retrying until the deadline.
+    }
+  }
+  otaApplyPending = false;
+  setOtaStatus('Reconnect timed out — the device may still be rebooting. Reconnect manually from the Home screen once it beeps.', null, null);
+  appState = 'connect';
+  navScreen = 'home';
+  render();
+}
+
 function onDisconnected() {
   stopKeepalive();
   releaseWakeLock();
   characteristic = null;
   authCharacteristic = null;
+  fileCharacteristic = null;
   server = null;
+
+  if (otaApplyPending) {
+    beginOtaReconnect();
+    return;
+  }
+
   appState = 'connect';
   clearInterval(loopScanTimer);
   loopScanTimer = null;
@@ -2230,6 +2799,17 @@ function disconnect() {
 // screen's own "Back"/"Cancel" button already uses. Only on the top-level
 // Home screen, where there's nowhere left to go back to, it still disconnects.
 function goBack() {
+  // Critical process — interrupting a flash write has no fallback. The
+  // header arrow is hidden for this screen too (see render()); this guard
+  // covers it being pressed just before that takes effect.
+  if (navScreen === 'otaUpdating') {
+    return;
+  }
+  if (navScreen === 'otaDone') {
+    navScreen = 'home';
+    render();
+    return;
+  }
   if (navScreen === 'runAll') {
     sendText('stop');
     navScreen = 'loopResults';
@@ -2419,13 +2999,27 @@ modeSeqBtn.addEventListener('click', () => {
   // click handler) does.
 });
 
+// ---- OTA firmware update wiring ----
+otaLaterBtn.addEventListener('click', closeOtaAvailableModal);
+otaAvailableCloseBtn.addEventListener('click', closeOtaAvailableModal);
+otaUpdateNowBtn.addEventListener('click', () => {
+  startFirmwareUpdate();
+});
+otaDoneBtn.addEventListener('click', () => {
+  navScreen = 'home';
+  render();
+});
+
 // ---- Loop test nav wiring ----
 navHomeBtn.addEventListener('click', () => {
   if (navScreen === 'home') return;
+  if (navScreen === 'otaUpdating') return; // critical process — can't leave
+  if (navScreen === 'otaDone') { navScreen = 'home'; render(); return; }
   exitLoopTest();
 });
 navLoopBtn.addEventListener('click', () => {
   if (navScreen === 'loopScan') return; // already scanning
+  if (navScreen === 'otaUpdating' || navScreen === 'otaDone') return;
   startLoopTest();
 });
 loopCancelBtn.addEventListener('click', () => {
