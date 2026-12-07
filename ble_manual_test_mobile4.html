@@ -499,6 +499,12 @@
   }
   .reportRow span:first-child { color: var(--grey-text); }
   .reportRow span:last-child { font-weight: 600; }
+  .reportInput {
+    border: none; background: transparent; outline: none;
+    font: inherit; font-weight: 600; color: #1a1d24;
+    text-align: right; flex: 1 1 auto; min-width: 0; padding: 0;
+  }
+  .reportInput::placeholder { color: var(--grey-border); font-weight: 400; }
   #reportStatusBanner {
     display: flex; align-items: center; gap: 8px;
     background: #e8f6ee; color: var(--green);
@@ -812,6 +818,8 @@
         <div id="reportCardDivider"></div>
         <div id="reportCardHeading">Loop Summary Report</div>
         <div class="reportRow"><span>Date &amp; time</span><span id="reportDateTimeVal">—</span></div>
+        <div class="reportRow"><span>Technician</span><input type="text" id="reportTechnicianInput" class="reportInput" placeholder="e.g. L. Smith"></div>
+        <div class="reportRow"><span>Site / line</span><input type="text" id="reportSiteLineInput" class="reportInput" placeholder="e.g. Century Towers · Line 3"></div>
         <div id="reportStatusBanner">
           <svg id="reportStatusOkIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/></svg>
           <svg id="reportStatusWarnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a1 1 0 0 0 .9 1.5h18.6a1 1 0 0 0 .9-1.5L13.7 3.9a1 1 0 0 0-1.7 0z"/></svg>
@@ -975,6 +983,12 @@ let loopLedState = new Map();
 // the user is looking at (or sharing) it even if loop state moves on later.
 let reportSnapshot = null; // {generatedAt, total, free, duplicateCount, categories}
 
+// Technician / site-line: free-text metadata for the report, not tied to
+// any loop scan — kept live (not part of reportSnapshot) and persisted so
+// the technician's name doesn't need retyping on every report.
+let reportTechnician = localStorage.getItem('prog7000_technician') || '';
+let reportSiteLine = localStorage.getItem('prog7000_siteLine') || '';
+
 // All loop-test screens — used wherever "is this one of the loop screens"
 // needs checking (routing incoming lines, showing/hiding the right <div>).
 const LOOP_SCREENS = ['loopScan', 'loopResults', 'deviceList', 'runAll', 'reportPreview'];
@@ -1073,6 +1087,8 @@ const loopViewAllBtn = document.getElementById('loopViewAllBtn');
 const loopReportBtn = document.getElementById('loopReportBtn');
 const reportPreviewScreen = document.getElementById('reportPreviewScreen');
 const reportDateTimeVal = document.getElementById('reportDateTimeVal');
+const reportTechnicianInput = document.getElementById('reportTechnicianInput');
+const reportSiteLineInput = document.getElementById('reportSiteLineInput');
 const reportStatusBanner = document.getElementById('reportStatusBanner');
 const reportStatusOkIcon = document.getElementById('reportStatusOkIcon');
 const reportStatusWarnIcon = document.getElementById('reportStatusWarnIcon');
@@ -1867,6 +1883,8 @@ function buildLoopSummaryReportLines(snapshot) {
   const lines = [];
   lines.push('Loop Diagnostics Report');
   lines.push(`Generated: ${snapshot.generatedAt.toLocaleString()}`);
+  if (reportTechnician) lines.push(`Technician: ${reportTechnician}`);
+  if (reportSiteLine) lines.push(`Site / line: ${reportSiteLine}`);
   lines.push('');
   lines.push(`Total devices: ${snapshot.total}`);
   lines.push(`Free addresses: ${snapshot.free}`);
@@ -1913,6 +1931,8 @@ function openReportPreview() {
 function populateReportPreview() {
   if (!reportSnapshot) return;
   reportDateTimeVal.textContent = reportSnapshot.generatedAt.toLocaleString();
+  reportTechnicianInput.value = reportTechnician;
+  reportSiteLineInput.value = reportSiteLine;
   reportTotalDevicesVal.textContent = reportSnapshot.total;
 
   const hasDuplicates = reportSnapshot.duplicateAddrs.length > 0;
@@ -2426,6 +2446,14 @@ loopReportBtn.addEventListener('click', () => {
 });
 shareReportBtn.addEventListener('click', () => {
   shareLoopSummaryReport();
+});
+reportTechnicianInput.addEventListener('input', () => {
+  reportTechnician = reportTechnicianInput.value;
+  localStorage.setItem('prog7000_technician', reportTechnician);
+});
+reportSiteLineInput.addEventListener('input', () => {
+  reportSiteLine = reportSiteLineInput.value;
+  localStorage.setItem('prog7000_siteLine', reportSiteLine);
 });
 deviceListBackBtn.addEventListener('click', () => {
   navScreen = 'loopResults';
