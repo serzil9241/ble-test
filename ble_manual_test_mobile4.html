@@ -1164,6 +1164,13 @@ let otaFromVersion = null; // version captured when an update starts, for the F3
 // connection, so it should reconnect instead of returning to the Connect
 // screen.
 let otaApplyPending = false;
+// True while leaving the otaUpdating screen would be unsafe or pointless —
+// set the moment "Update now" is tapped, cleared again on any failure
+// (nothing destructive has happened yet: the firmware only stages received
+// bytes in flash sectors 4-7 until "apply update", so an aborted transfer
+// is harmless) but left set all the way through the apply+reset+reconnect
+// sequence, where it actually matters. Governs backBtn/nav guards.
+let otaCriticalInProgress = false;
 
 // ---- App state ----
 // 'connect' -> 'scanning' -> 'waiting' -> 'detected' -> 'writing' -> 'programmed' -> back to 'waiting'/'detected'
@@ -1393,7 +1400,7 @@ function render() {
   backBtn.title = (navScreen === 'home') ? 'Disconnect / reset' : 'Back';
   // Hidden (not just inert) during the critical process — a stray tap
   // shouldn't look like it could do anything here.
-  backBtn.style.visibility = (navScreen === 'otaUpdating') ? 'hidden' : '';
+  backBtn.style.visibility = (navScreen === 'otaUpdating' && otaCriticalInProgress) ? 'hidden' : '';
 
   if (OTA_SCREENS.includes(navScreen)) {
     connectScreen.style.display = 'none';
@@ -2452,8 +2459,20 @@ function startFirmwareUpdate() {
   otaUpdateFromVal.textContent = formatFwVersion(otaFromVersion);
   otaUpdateToVal.textContent = formatFwVersion(otaManifest.version);
   navScreen = 'otaUpdating';
+  otaCriticalInProgress = true;
   render();
   performFirmwareUpdate();
+}
+
+// Call on any recoverable OTA failure (download/transfer — nothing has been
+// written to the device's boot image yet, so there's nothing unsafe about
+// letting the user leave and retry). Not used once "apply update" has been
+// sent: from there on a disconnect is expected (the device resetting into
+// its new firmware), not a failure.
+function otaFail(message) {
+  otaCriticalInProgress = false;
+  setOtaStatus(message, null, null);
+  render();
 }
 
 function setOtaStatus(statusText, percent, etaSeconds) {
@@ -2480,6 +2499,16 @@ function setOtaStatus(statusText, percent, etaSeconds) {
 // expected, not a failure; onDisconnected() picks up from there via
 // otaApplyPending and reconnects automatically (see beginOtaReconnect()).
 async function performFirmwareUpdate() {
+  // Force the device into WORK_STATE_IDLE first — otherwise its ongoing
+  // sensor/loop polling shares the same UART the file transfer runs over
+  // and can corrupt or stall it. Same "stop" command goBack() already uses
+  // to leave loopScan/runAll; Prog7000_App.c's CommandParser always ends up
+  // in WORK_STATE_IDLE from it, directly or via the _END states. No ack to
+  // wait on, so just give it a moment to settle.
+  setOtaStatus('Stopping device activity…', 0, null);
+  sendText('stop');
+  await new Promise(resolve => setTimeout(resolve, 500));
+
   setOtaStatus('Downloading update…', 0, null);
   let bytes;
   try {
@@ -2487,7 +2516,7 @@ async function performFirmwareUpdate() {
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     bytes = new Uint8Array(await resp.arrayBuffer());
   } catch (err) {
-    setOtaStatus(`Download failed: ${err}`, null, null);
+    otaFail(`Download failed: ${err}`);
     return;
   }
 
@@ -2503,12 +2532,12 @@ async function performFirmwareUpdate() {
       setOtaStatus('Sending to device…', pct, etaSeconds);
     });
   } catch (err) {
-    setOtaStatus(`Transfer failed: ${err}`, null, null);
+    otaFail(`Transfer failed: ${err}`);
     return;
   }
 
   if (!result.ok) {
-    setOtaStatus(`Update failed: ${result.reason}`, null, null);
+    otaFail(`Update failed: ${result.reason}`);
     return;
   }
 
@@ -2801,8 +2830,10 @@ function disconnect() {
 function goBack() {
   // Critical process — interrupting a flash write has no fallback. The
   // header arrow is hidden for this screen too (see render()); this guard
-  // covers it being pressed just before that takes effect.
-  if (navScreen === 'otaUpdating') {
+  // covers it being pressed just before that takes effect. Once a failure
+  // has cleared otaCriticalInProgress (otaFail()), nothing unsafe has
+  // happened yet, so falls through and lets the user leave/retry.
+  if (navScreen === 'otaUpdating' && otaCriticalInProgress) {
     return;
   }
   if (navScreen === 'otaDone') {
@@ -3013,13 +3044,14 @@ otaDoneBtn.addEventListener('click', () => {
 // ---- Loop test nav wiring ----
 navHomeBtn.addEventListener('click', () => {
   if (navScreen === 'home') return;
-  if (navScreen === 'otaUpdating') return; // critical process — can't leave
+  if (navScreen === 'otaUpdating' && otaCriticalInProgress) return; // critical process — can't leave
   if (navScreen === 'otaDone') { navScreen = 'home'; render(); return; }
   exitLoopTest();
 });
 navLoopBtn.addEventListener('click', () => {
   if (navScreen === 'loopScan') return; // already scanning
-  if (navScreen === 'otaUpdating' || navScreen === 'otaDone') return;
+  if (navScreen === 'otaUpdating' && otaCriticalInProgress) return;
+  if (navScreen === 'otaDone') return;
   startLoopTest();
 });
 loopCancelBtn.addEventListener('click', () => {
