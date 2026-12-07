@@ -433,7 +433,9 @@
        values, category counts) instead of overlapping them. */
     padding: 10px 14px 14px 0;
   }
-  #loopResultsTitle { font-size: 22px; font-weight: 700; margin-bottom: 10px; }
+  #loopResultsTitle { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  #loopSlcStatusLine { font-size: 14px; color: var(--grey-text); margin-bottom: 10px; }
+  #loopSlcStatusVal { font-weight: 700; color: #1a1d24; }
 
   /* Duplicate addresses: warning banner + a grid of square cards, one per
      colliding address — shown instead of the green "Loop functional"
@@ -873,6 +875,7 @@
     <!-- Loop test: results -->
     <div id="loopResultsScreen">
       <div id="loopResultsTitle">Loop diagnostics</div>
+      <div id="loopSlcStatusLine">SLC status: <span id="loopSlcStatusVal">—</span></div>
 
       <div id="loopDupSection">
         <div id="loopDupSubtitle">Tap an address to turn its LED on/off</div>
@@ -899,10 +902,6 @@
         <div class="tile">
           <div class="label">Free addr</div>
           <div class="value" id="loopFreeAddrVal">0</div>
-        </div>
-        <div class="tile">
-          <div class="label">SLC status</div>
-          <div class="value" id="loopSlcStatusVal">—</div>
         </div>
       </div>
 
