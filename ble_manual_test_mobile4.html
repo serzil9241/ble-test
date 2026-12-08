@@ -381,7 +381,7 @@
     margin-top: 16px;
     padding-top: 12px;
     border-top: 1px solid var(--grey-border);
-    font-size: 14px;
+    font-size: 16px;
     color: var(--grey-text);
   }
   #additionalDeviceInfo.open { display: block; }
@@ -393,7 +393,7 @@
     gap: 10px; margin-bottom: 8px;
   }
   #additionalDeviceInfoIconRow svg.devIcon { color: #4a4f59; }
-  #additionalDeviceInfoTypeLabel { font-size: 14px; }
+  #additionalDeviceInfoTypeLabel { font-size: 16px; }
 
   /* -- Loop test: scanning screen -- */
   #loopScanScreen {
@@ -868,15 +868,6 @@
         <button id="modeSeqBtn" class="active">Sequential mode</button>
       </div>
 
-      <div id="targetBlock">
-        <div id="targetLabel">Target Address</div>
-        <div id="targetValue">001</div>
-        <div id="targetSub">read-only in Sequential</div>
-      </div>
-
-      <button id="programBtn" disabled>Program address</button>
-      <div id="programSub"></div>
-
       <!-- Additional Device Info — purely informational, toggled from the
            settings menu (person icon). Shown only here (One Device screen,
            not the loop screens) since Version/Temp come from the "One
@@ -890,6 +881,15 @@
         <div id="additionalDeviceInfoLine2">Temperature: <span id="additionalDeviceInfoTemp">—</span></div>
         <div id="additionalDeviceInfoLine3">H_Curr: <span id="additionalDeviceInfoHCurr">—</span></div>
       </div>
+
+      <div id="targetBlock">
+        <div id="targetLabel">Target Address</div>
+        <div id="targetValue">001</div>
+        <div id="targetSub">read-only in Sequential</div>
+      </div>
+
+      <button id="programBtn" disabled>Program address</button>
+      <div id="programSub"></div>
     </div>
 
     <!-- Loop test: scanning -->
