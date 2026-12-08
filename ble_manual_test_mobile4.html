@@ -376,6 +376,25 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   #programSub { font-size: 13px; color: var(--grey-text); margin-top: 4px; text-align: center; }
 
+  #additionalDeviceInfo {
+    display: none;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--grey-border);
+    font-size: 14px;
+    color: var(--grey-text);
+  }
+  #additionalDeviceInfo.open { display: block; }
+  #additionalDeviceInfo > div { margin-top: 4px; }
+  #additionalDeviceInfo > div:first-child { margin-top: 0; }
+  #additionalDeviceInfo span { font-weight: 700; color: #1a1d24; }
+  #additionalDeviceInfoIconRow {
+    display: flex; align-items: center; justify-content: center;
+    gap: 10px; margin-bottom: 8px;
+  }
+  #additionalDeviceInfoIconRow svg.devIcon { color: #4a4f59; }
+  #additionalDeviceInfoTypeLabel { font-size: 14px; }
+
   /* -- Loop test: scanning screen -- */
   #loopScanScreen {
     display: none; flex: 1; width: 100%; min-height: 0;
@@ -800,6 +819,10 @@
           <span>Log</span>
           <span id="settingsLogState">Off</span>
         </button>
+        <button type="button" id="settingsAdditionalInfoToggle" class="settingsMenuItem">
+          <span>Additional Device Info</span>
+          <span id="settingsAdditionalInfoState">Off</span>
+        </button>
       </div>
     </div>
   </header>
@@ -853,6 +876,20 @@
 
       <button id="programBtn" disabled>Program address</button>
       <div id="programSub"></div>
+
+      <!-- Additional Device Info — purely informational, toggled from the
+           settings menu (person icon). Shown only here (One Device screen,
+           not the loop screens) since Version/Temp come from the "One
+           Device ..." line and H_Curr is the loop's own current reading. -->
+      <div id="additionalDeviceInfo">
+        <div id="additionalDeviceInfoIconRow">
+          <span id="additionalDeviceInfoIcon"></span>
+          <span id="additionalDeviceInfoTypeLabel">—</span>
+        </div>
+        <div id="additionalDeviceInfoLine1">Version: <span id="additionalDeviceInfoVersion">—</span></div>
+        <div id="additionalDeviceInfoLine2">Temperature: <span id="additionalDeviceInfoTemp">—</span></div>
+        <div id="additionalDeviceInfoLine3">H_Curr: <span id="additionalDeviceInfoHCurr">—</span></div>
+      </div>
     </div>
 
     <!-- Loop test: scanning -->
@@ -1253,6 +1290,14 @@ const settingsBtn = document.getElementById('settingsBtn');
 const settingsMenu = document.getElementById('settingsMenu');
 const settingsLogToggle = document.getElementById('settingsLogToggle');
 const settingsLogStateEl = document.getElementById('settingsLogState');
+const settingsAdditionalInfoToggle = document.getElementById('settingsAdditionalInfoToggle');
+const settingsAdditionalInfoStateEl = document.getElementById('settingsAdditionalInfoState');
+const additionalDeviceInfoEl = document.getElementById('additionalDeviceInfo');
+const additionalDeviceInfoIconEl = document.getElementById('additionalDeviceInfoIcon');
+const additionalDeviceInfoTypeLabelEl = document.getElementById('additionalDeviceInfoTypeLabel');
+const additionalDeviceInfoVersionEl = document.getElementById('additionalDeviceInfoVersion');
+const additionalDeviceInfoTempEl = document.getElementById('additionalDeviceInfoTemp');
+const additionalDeviceInfoHCurrEl = document.getElementById('additionalDeviceInfoHCurr');
 const batteryIndicatorEl = document.getElementById('batteryIndicator');
 const batteryFillRectEl = document.getElementById('batteryFillRect');
 const batteryPercentTextEl = document.getElementById('batteryPercentText');
@@ -1598,6 +1643,20 @@ function render() {
     programBtn.disabled = true;
     programSub.textContent = (appState === 'programmed') ? 'Remove programmed device · insert next' : '';
   }
+
+  additionalDeviceInfoEl.classList.toggle('open', showAdditionalDeviceInfo);
+  if (showAdditionalDeviceInfo) {
+    if (oneDeviceType === null) {
+      additionalDeviceInfoIconEl.innerHTML = '';
+      additionalDeviceInfoTypeLabelEl.textContent = '—';
+    } else {
+      additionalDeviceInfoIconEl.innerHTML = buildDeviceIconMarkup(oneDeviceType, 65, 34, false);
+      additionalDeviceInfoTypeLabelEl.textContent = DEVICE_TYPE_FULL_LABELS[oneDeviceType] || `Type ${oneDeviceType}`;
+    }
+    additionalDeviceInfoVersionEl.textContent = (oneDeviceVersion === null) ? '—' : oneDeviceVersion;
+    additionalDeviceInfoTempEl.textContent = (oneDeviceTemp === null) ? '—' : oneDeviceTemp;
+    additionalDeviceInfoHCurrEl.textContent = (hCurrentMa === null) ? '—' : `${hCurrentMa.toFixed(2)} mA`;
+  }
 }
 
 let lastValue = null;
@@ -1632,10 +1691,19 @@ const USB_STATUS_RE = /USB Status - (OK|LOW|Not Connected)/;
 // match for it.
 const SLC_STATUS_RE = /SLC Status - (CURRENT LIMIT|Loop Not Closed\(-\)|Loop Not Closed|OK)/;
 const V24_OUT_STATUS_RE = /24V OUT Status - (CURRENT LIMIT|OK)/;
+// SLC loop current, same ~3.5s dump, right after the Line_A/Bp/Bm line.
+const H_CURR_RE = /H_Curr=([\d.]+)mA/;
 let batteryPercent = null;
 let usbStatus = null; // 'OK' | 'LOW' | 'Not Connected' | null
 let slcStatus = null; // 'CURRENT LIMIT' | 'Loop Not Closed(-)' | 'Loop Not Closed' | 'OK' | null
 let v24OutStatus = null; // 'CURRENT LIMIT' | 'OK' | null
+let hCurrentMa = null;
+// "Additional Device Info" (Version/Temp/H_Curr) on the One Device screen —
+// off by default, toggled from the settings menu (person icon).
+let showAdditionalDeviceInfo = false;
+let oneDeviceVersion = null;
+let oneDeviceTemp = null;
+let oneDeviceType = null;
 
 // Sequential mode is fully automatic: whenever a fresh, unconfigured device
 // is already sitting there detected, (re-)send "ch addr<target>" right
@@ -1667,6 +1735,9 @@ function handleDeviceLine(text) {
     const value = parseInt(dm[2], 10);
     lastAddr = addr;
     lastValue = value;
+    oneDeviceVersion = parseInt(dm[3], 10);
+    oneDeviceTemp = parseInt(dm[4], 10);
+    oneDeviceType = parseInt(dm[5], 10);
 
     if (appState === 'writing') {
       if (addr === writingTarget) {
@@ -2331,6 +2402,10 @@ function handleNotification(bytes) {
   if (v24OutMatch) {
     v24OutStatus = v24OutMatch[1];
   }
+  const hCurrMatch = H_CURR_RE.exec(text);
+  if (hCurrMatch) {
+    hCurrentMa = parseFloat(hCurrMatch[1]);
+  }
   // Sent once, right after connecting — "Version 14" ("=" would be the One
   // Device screen's own "...Version=14..." line, never this one).
   const fwVersionMatch = FW_VERSION_RE.exec(text);
@@ -2956,6 +3031,12 @@ settingsLogToggle.addEventListener('click', () => {
   settingsBtn.classList.toggle('active', nowOpen);
   settingsLogStateEl.textContent = nowOpen ? 'On' : 'Off';
   settingsLogStateEl.classList.toggle('on', nowOpen);
+});
+settingsAdditionalInfoToggle.addEventListener('click', () => {
+  showAdditionalDeviceInfo = !showAdditionalDeviceInfo;
+  settingsAdditionalInfoStateEl.textContent = showAdditionalDeviceInfo ? 'On' : 'Off';
+  settingsAdditionalInfoStateEl.classList.toggle('on', showAdditionalDeviceInfo);
+  render();
 });
 
 // ---- Address entry modal (same UX as ble_manual_test_mobile3.html's
