@@ -1644,8 +1644,13 @@ function render() {
     programSub.textContent = (appState === 'programmed') ? 'Remove programmed device · insert next' : '';
   }
 
-  additionalDeviceInfoEl.classList.toggle('open', showAdditionalDeviceInfo);
-  if (showAdditionalDeviceInfo) {
+  // Only while a device is actually sitting there answering (same presence
+  // check as valueTile/addrTile above) — the moment it stops responding
+  // (appState back to 'waiting'), this goes back to a blank screen instead
+  // of lingering with the last device's stale info.
+  const showDeviceInfoNow = showAdditionalDeviceInfo && appState !== 'waiting';
+  additionalDeviceInfoEl.classList.toggle('open', showDeviceInfoNow);
+  if (showDeviceInfoNow) {
     if (oneDeviceType === null) {
       additionalDeviceInfoIconEl.innerHTML = '';
       additionalDeviceInfoTypeLabelEl.textContent = '—';
@@ -1776,6 +1781,9 @@ function handleDeviceLine(text) {
   if (TR_COM_RE.test(text)) {
     lastAddr = null;
     lastValue = null;
+    oneDeviceVersion = null;
+    oneDeviceTemp = null;
+    oneDeviceType = null;
     if (appState === 'programmed') {
       // The just-programmed device was unclipped — ready for the next one.
       // Firmware is still polling the address we just assigned (rec_addr),
@@ -3017,13 +3025,29 @@ backBtn.addEventListener('click', goBack);
 
 // Settings menu — opened from the person icon. Starts with one item (Log
 // on/off); more settings can be added as more .settingsMenuItem rows.
+// After tapping Log or Additional Device Info, the menu briefly stays open
+// (so the Off->On switch is visible) and then closes itself, instead of
+// requiring a separate tap outside to dismiss it.
+const SETTINGS_MENU_AUTO_CLOSE_MS = 1000;
+let settingsMenuAutoCloseTimer = null;
+function scheduleSettingsMenuAutoClose() {
+  clearTimeout(settingsMenuAutoCloseTimer);
+  settingsMenuAutoCloseTimer = setTimeout(() => {
+    settingsMenuAutoCloseTimer = null;
+    settingsMenu.classList.remove('open');
+  }, SETTINGS_MENU_AUTO_CLOSE_MS);
+}
 settingsBtn.addEventListener('click', (e) => {
   e.stopPropagation();
+  clearTimeout(settingsMenuAutoCloseTimer);
+  settingsMenuAutoCloseTimer = null;
   settingsMenu.classList.toggle('open');
 });
 document.addEventListener('click', (e) => {
   if (!settingsMenu.classList.contains('open')) return;
   if (settingsMenu.contains(e.target) || e.target === settingsBtn) return;
+  clearTimeout(settingsMenuAutoCloseTimer);
+  settingsMenuAutoCloseTimer = null;
   settingsMenu.classList.remove('open');
 });
 settingsLogToggle.addEventListener('click', () => {
@@ -3031,12 +3055,14 @@ settingsLogToggle.addEventListener('click', () => {
   settingsBtn.classList.toggle('active', nowOpen);
   settingsLogStateEl.textContent = nowOpen ? 'On' : 'Off';
   settingsLogStateEl.classList.toggle('on', nowOpen);
+  scheduleSettingsMenuAutoClose();
 });
 settingsAdditionalInfoToggle.addEventListener('click', () => {
   showAdditionalDeviceInfo = !showAdditionalDeviceInfo;
   settingsAdditionalInfoStateEl.textContent = showAdditionalDeviceInfo ? 'On' : 'Off';
   settingsAdditionalInfoStateEl.classList.toggle('on', showAdditionalDeviceInfo);
   render();
+  scheduleSettingsMenuAutoClose();
 });
 
 // ---- Address entry modal (same UX as ble_manual_test_mobile3.html's
