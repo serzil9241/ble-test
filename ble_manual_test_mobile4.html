@@ -1715,6 +1715,17 @@ let oneDeviceType = null;
 // away — called after a new device is first seen, after switching into
 // Sequential mode with a device already present, and after the technician
 // edits Target Address while a device is already present. No-op otherwise.
+// Giving the firmware time to finish its one-shot TYPE/VERSION/TEMPERATURE
+// identification pass (100ms each, Prog7000_App.c WorkStateService) before
+// "ch addr" interrupts it: a "ch addr" arriving mid-pass jumps straight into
+// WORK_STATE_CHANGE_DEVICE_ADDRESS -> WORK_STATE_GET_DEVICE_DATA, which then
+// loops on itself forever — Version/Temperature/Type are never queried again
+// for that device, stuck at whatever WORK_STATE_RECOGNIZE_DEVICE_ADDRESS
+// last reset them to (0). Sequential mode used to send "ch addr" the instant
+// a device was seen, well under that ~300ms, which is why Additional Device
+// Info read all zeros there.
+const SEQUENTIAL_WRITE_DELAY_MS = 400;
+
 function maybeAutoWriteSequential(opts) {
   // allowProgrammed: also fire while a device is sitting there already
   // programmed (checkmark shown) — used only by an explicit user edit of
@@ -1729,7 +1740,9 @@ function maybeAutoWriteSequential(opts) {
     writingTarget = targetAddress;
     appState = 'writing';
     render();
-    sendText('ch addr' + targetAddress);
+    setTimeout(() => {
+      sendText('ch addr' + writingTarget);
+    }, SEQUENTIAL_WRITE_DELAY_MS);
   }
 }
 
